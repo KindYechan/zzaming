@@ -23,10 +23,14 @@ import java.time.LocalDate;
 public class FeatureNavigator {
 
     // 팀원 화면은 회원 유형을 한글("병사"/"간부")로 받아요
-
+    // 팀원 화면에서 "간부"는 공지 쓰기, 부대 일정 추가 같은 관리 권한을 뜻해요.
+    // [변경] 그래서 실제 간부인지가 아니라 관리 권한이 있는지(canManageUnit)로 정해요.
+    //        → 병사라도 행정반을 만든 사람이면 "간부" 권한으로 들어가요.
     private static String memberTypeKorean() {
-        User user = UserManager.getCurrentUser();
-        return (user != null && "officer".equals(user.getMemberType())) ? "간부" : "병사";
+        if (UserManager.canManageUnit()) {
+            return "간부";
+        }
+        return "병사";
     }
 
     // 행정반에 들어가 있는지
@@ -82,6 +86,10 @@ public class FeatureNavigator {
     // 퀘스트 화면으로 이동
     public static void openQuest(Activity from) {
         if (sendToEntryIfNoUnit(from)) return;
-        from.startActivity(new Intent(from, QuestActivity.class));
+        Intent intent = new Intent(from, QuestActivity.class);
+        // 관리자만 퀘스트 묶음/퀘스트를 추가하고 고칠 수 있어요
+        // intent를 통해 수정 가능 여부를 판단합니다.
+        intent.putExtra("canEditQuest", UserManager.canManageUnit());
+        from.startActivity(intent);
     }
 }

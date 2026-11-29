@@ -92,7 +92,8 @@ public class MockServerDataSource implements CommunityRepository {
         if (me == null) {
             return currentUser;
         }
-        boolean officer = "officer".equals(me.getMemberType());
+        // 팀원 화면의 "간부" = 관리 권한. FeatureNavigator 와 같은 기준을 써요
+        boolean officer = com.example.jjamyechan.UserManager.canManageUnit();
         return new User(
                 me.getEmail(),
                 me.getName(),

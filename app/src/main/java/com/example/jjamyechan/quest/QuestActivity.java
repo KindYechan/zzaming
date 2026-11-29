@@ -37,7 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public class QuestActivity extends AppCompatActivity {
-    boolean canEditQuest = true;
+    boolean canEditQuest = false;   // onCreate 에서 Intent 값으로 정해요
     private List<Quest> quests;
     private List<QuestBundle> questBundles;
     private QuestRank rank;
@@ -70,6 +70,10 @@ public class QuestActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        // 편집 권한은 FeatureNavigator.openQuest 가 Intent로
+        // 값이 없으면(false) 편집할 수 없는 일반 인원으로 봐요
+        canEditQuest = getIntent().getBooleanExtra("canEditQuest", false);
 
         // 뷰 모델의 퀘스트, 진행사항, 묶음 가져오기(레퍼런스도 뷰모델꺼 사용)
         questViewModel = new ViewModelProvider(this).get(QuestViewModel.class);

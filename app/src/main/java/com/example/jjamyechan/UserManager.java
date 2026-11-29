@@ -94,6 +94,26 @@ public class UserManager {
         saveCurrentUser();
     }
 
+    // 행정반을 관리할 수 있는 사람인지 (공지, 부대 일정, 퀘스트 편집, 전파사항 등)
+    // 관리자 = 행정반을 만든 사람(role "owner") 또는 간부(memberType "officer")
+
+    // 권한 수정 시 해당 함수를 고치시오
+    public static boolean canManageUnit() {
+        User user = getCurrentUser();
+        if (user == null || user.getUnitCode() == null) {
+            return false;   // 로그인 안 했거나 행정반이 없으면 관리할 것도 없음
+        }
+        boolean isOwner = "owner".equals(user.getRole());
+        boolean isOfficer = "officer".equals(user.getMemberType());
+        return isOwner || isOfficer;
+    }
+
+    // 행정반을 만든 사람인지 (행정반 나가기 경고에 사용)
+    public static boolean isUnitOwner() {
+        User user = getCurrentUser();
+        return user != null && "owner".equals(user.getRole());
+    }
+
     // 지금 로그인한 유저 리턴
     public static User getCurrentUser() {
         return currentUser;

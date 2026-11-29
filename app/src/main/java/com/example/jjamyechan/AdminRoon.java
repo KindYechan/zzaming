@@ -108,6 +108,17 @@ public class AdminRoon {
         this.memberCount = memberCount;
     }
 
+    // [추가] 행정반 편집에서 기능을 다시 고를 때 사용 (getFeatures 와 같은 순서)
+    // (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
+    public void setFeatures(boolean[] features) {
+        useCalendar = features[0];
+        useQuest = features[1];
+        usePromotion = features[2];
+        useNotice = features[3];
+        useBroadcast = features[4];
+        useLetter = features[5];
+    }
+
     public boolean isActivityLog() {
         return activityLog;
     }

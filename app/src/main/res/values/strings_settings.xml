@@ -32,6 +32,8 @@
     <!-- 확인 창 -->
     <string name="set_logout_confirm">로그아웃할까요?</string>
     <string name="set_leave_confirm">행정반에서 나갈까요?</string>
+    <!-- [추가] 행정반을 만든 사람이 나갈 때 -->
+    <string name="set_leave_owner_confirm">행정반을 만든 사람이 나가면 이 행정반의 생성자가 없어져요.\n간부가 없다면 아무도 공지나 부대 일정을 관리할 수 없게 돼요.\n그래도 나갈까요?</string>
     <string name="set_delete_confirm">탈퇴하면 모든 정보가 사라져요. 정말 탈퇴할까요?</string>
     <string name="set_confirm_yes">확인</string>
     <string name="set_confirm_no">취소</string>

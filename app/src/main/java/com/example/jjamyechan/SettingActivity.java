@@ -58,9 +58,17 @@ public class SettingActivity extends AppCompatActivity {
         });
 
         // 행정반 나가기
+        // 문구를 로그아웃용(set_logout_confirm)에서 나가기용으로 바꿨어요
+        // 행정반을 만든 사람이면 더 자세한 경고 문구를 보여 줘요
         binding.rowLeaveUnit.setOnClickListener(view -> {
+            int message;
+            if (UserManager.isUnitOwner()) {
+                message = R.string.set_leave_owner_confirm;
+            } else {
+                message = R.string.set_leave_confirm;
+            }
             new AlertDialog.Builder(this)
-                    .setMessage(R.string.set_logout_confirm)
+                    .setMessage(message)
                     .setPositiveButton(R.string.set_confirm_yes, (dialog, which) -> {
                         UserManager.leaveUnit();
                         showProfile();
@@ -79,7 +87,14 @@ public class SettingActivity extends AppCompatActivity {
     private void showProfile() {
         User user = UserManager.getCurrentUser();
         binding.tvProfileName.setText(user.getName());
-        binding.tvProfileSub.setText(user.getRank() + " · 전역일 " + user.getDischargeDate());
+        // 간부면 전역일을 안보여줍니다.
+        // 화면 문구("간부")가 아니라 저장된 값(memberType)으로 판정해요
+        // → 나중에 문구를 바꿔도 판정이 깨지지 않아요
+        if ("officer".equals(user.getMemberType()))
+            binding.tvProfileSub.setVisibility(View.GONE);
+        else
+            binding.tvProfileSub.setVisibility(View.VISIBLE);
+        binding.tvProfileSub.setText(User.rankToKorean(user.getRank()) + " · 전역일 " + user.getDischargeDate());
 
         if (user.getUnitCode() == null) {
             binding.groupUnit.setVisibility(View.GONE);

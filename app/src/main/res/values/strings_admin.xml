@@ -156,4 +156,20 @@
     <!-- 행정반 머리의 부대 이름 + 코드: "제3보병사단 · 부대 코드 A7K2QX" -->
     <string name="room_unit_with_code">%1$s · 부대 코드 %2$s</string>
     <string name="room_code_copied">부대 코드를 복사했어요. 대원들에게 알려 주세요!</string>
+
+
+    <!-- [추가] 역할 권한 -->
+    <!-- getString(R.string.room_unit_with_code_role, "제3보병사단", "A7K2QX", "관리자") → "제3보병사단 · 부대 코드 A7K2QX · 관리자" -->
+    <string name="room_unit_with_code_role">%1$s · 부대 코드 %2$s · %3$s</string>
+    <string name="role_manager">관리자</string>
+    <string name="role_member">대원</string>
+    <string name="room_only_manager">관리자만 사용할 수 있어요</string>
+
+
+    <!-- [추가] 행정반 편집 (≡ 메뉴 → 편집). 생성 시트를 다시 써서 위 글자만 바꿔요 -->
+    <string name="room_edit_kicker_step1">행정반 편집 · 1/2</string>
+    <string name="room_edit_kicker_step2">행정반 편집 · 2/2</string>
+    <string name="room_edit_submit">저장하기</string>
+    <string name="room_edit_saved">행정반 정보를 저장했어요</string>
+    <string name="room_log_coming">활동 로그는 준비 중이에요</string>
 </resources>

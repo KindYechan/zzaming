@@ -16,6 +16,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.jjamyechan.community.CommunityRepository;
 import com.example.jjamyechan.community.model.ScheduleItem;
+import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.data.DataProvider;
 import com.example.jjamyechan.data.QuestRepository;
 import com.example.jjamyechan.databinding.ActivityMainBinding;
@@ -101,6 +102,37 @@ public class MainActivity extends AppCompatActivity {
         showUserCard();
         showWeekCalendar();
         showQuestCard();
+        hideDisabledCards();
+    }
+
+    // [추가] 행정반에서 끈 기능(캘린더, 퀘스트)은 홈 카드도 숨겨요
+    // 행정반 정보는 저장소(나중에는 서버)에서 오니까, 숨기기도 onSuccess 안에서 해요
+    private void hideDisabledCards() {
+        User user = UserManager.getCurrentUser();
+
+        // 행정반이 없으면 두 카드 모두 보여요 ("행정반에 들어가 주세요" 안내가 나오는 카드)
+        if (user.getUnitCode() == null) {
+            binding.cardSchedule.setVisibility(View.VISIBLE);
+            binding.cardQuest.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        DataProvider.units().getUnit(user.getUnitCode(), new DataCallback<AdminRoon>() {
+            @Override
+            public void onSuccess(AdminRoon unit) {
+                // 순서: (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
+                boolean[] features = unit.getFeatures();
+                binding.cardSchedule.setVisibility(features[0] ? View.VISIBLE : View.GONE);
+                binding.cardQuest.setVisibility(features[1] ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                // 행정반 정보를 못 읽으면 그냥 다 보여 줘요
+                binding.cardSchedule.setVisibility(View.VISIBLE);
+                binding.cardQuest.setVisibility(View.VISIBLE);
+            }
+        });
     }
 
     private void showUserCard() {

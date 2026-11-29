@@ -32,6 +32,9 @@ import com.example.jjamyechan.databinding.ActivityAdminRoomBinding;
 import com.example.jjamyechan.databinding.DialogBroadcastBinding;
 import com.example.jjamyechan.databinding.DialogLetterBinding;
 import com.example.jjamyechan.databinding.PopupRoomMenuBinding;
+import com.example.jjamyechan.databinding.SheetCreateStep1Binding;
+import com.example.jjamyechan.databinding.SheetCreateStep2Binding;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.time.LocalDate;
@@ -42,11 +45,17 @@ import java.util.List;
 import java.util.Locale;
 
 // 실제 행정반 화면입니다. 각 기능들을 사용할 지 여부에 따라 화면 구성이 달라집니다.
-// Todo: 사용 기능을 키고 끌 수 있는 버튼을 추가합니다
+// [완료] 사용 기능 켜고 끄기 → ≡ 메뉴의 "편집" (showEditSheet)
 // Todo: 행정반 전파사항 노티피케이션
 
 public class AdminRoomActivity extends AppCompatActivity {
     private ActivityAdminRoomBinding binding;
+
+    // [추가] 저장소에서 읽어 온 내 행정반 (편집할 때 이 값을 고쳐서 다시 저장해요)
+    private AdminRoon currentUnit;
+    // [추가] 기능 사용 여부 (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
+    // 메뉴를 열 때 꺼진 기능을 숨기려고 기억해 둬요. 읽어 오기 전에는 전부 켜짐
+    private boolean[] features = {true, true, true, true, true, true};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,6 +74,12 @@ public class AdminRoomActivity extends AppCompatActivity {
 
         // 행정반 전파사항
         binding.cardBroadcast.setOnClickListener(view -> {
+            // 전파사항은 관리자만 보낼 수 있어요. 대원이 누르면 안내만 하고 끝
+            if (!UserManager.canManageUnit()) {
+                Toast.makeText(this, R.string.room_only_manager, Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             // dialog 생성부
             Dialog dialog = new Dialog(this);
             DialogBroadcastBinding dialogBinding = DialogBroadcastBinding.inflate(getLayoutInflater());
@@ -128,12 +143,40 @@ public class AdminRoomActivity extends AppCompatActivity {
             popup.setElevation(16);
             popup.showAsDropDown(binding.btnRoomMenu);
 
-            // TODO: 남은 메뉴 연결 (편집, 설정(로그)) + feature 값에 따라 메뉴 항목 숨기기
+            // [추가] 편집, 로그는 관리자 메뉴라서 대원에게는 안 보여요
+            if (UserManager.canManageUnit()) {
+                menuBinding.menuItemEdit.setVisibility(View.VISIBLE);
+                menuBinding.menuItemLog.setVisibility(View.VISIBLE);
+            } else {
+                menuBinding.menuItemEdit.setVisibility(View.GONE);
+                menuBinding.menuItemLog.setVisibility(View.GONE);
+            }
+
+            // [추가] 행정반에서 끈 기능은 메뉴에서도 숨겨요
+            // 순서: features = (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
+            menuBinding.menuItemCalendar.setVisibility(features[0] ? View.VISIBLE : View.GONE);
+            menuBinding.menuItemQuest.setVisibility(features[1] ? View.VISIBLE : View.GONE);
+            menuBinding.menuItemCalculator.setVisibility(features[2] ? View.VISIBLE : View.GONE);
+            menuBinding.menuItemBoard.setVisibility(features[3] ? View.VISIBLE : View.GONE);
+            menuBinding.menuItemLetter.setVisibility(features[5] ? View.VISIBLE : View.GONE);
+
+            // [추가] 편집: 행정반 정보와 사용할 기능을 다시 고르기
+            menuBinding.menuItemEdit.setOnClickListener(view2 -> {
+                popup.dismiss();
+                showEditSheet();
+            });
+            // TODO: 로그 기능은 아직 없어요. 지금은 안내만
+            menuBinding.menuItemLog.setOnClickListener(view2 -> {
+                popup.dismiss();
+                Toast.makeText(this, R.string.room_log_coming, Toast.LENGTH_SHORT).show();
+            });
+
             menuBinding.menuItemLetter.setOnClickListener(view2 -> {
                 popup.dismiss();
                 showLettetDialog();
             });
-            // [병합 시 추가] 팀원 화면 연결
+            // 팀원 화면 연결
+            // FeatureNavigator 에 구현된 메소드로 이동
             menuBinding.menuItemQuest.setOnClickListener(view2 -> {
                 popup.dismiss();
                 FeatureNavigator.openQuest(this);
@@ -199,6 +242,8 @@ public class AdminRoomActivity extends AppCompatActivity {
         DataProvider.units().getUnit(user.getUnitCode(), new DataCallback<AdminRoon>() {
             @Override
             public void onSuccess(AdminRoon unit) {
+                currentUnit = unit;   // [추가] 편집할 때 쓰려고 기억
+
                 // 닉네임이 있으면 닉네임, 없으면 부대 이름
                 String name = unit.getNickname();
                 if (name == null || name.isEmpty()) {
@@ -221,6 +266,7 @@ public class AdminRoomActivity extends AppCompatActivity {
         if (feature == null) {
             feature = new boolean[]{true, true, true, true, true, true};
         }
+        features = feature;   // [추가] 메뉴를 열 때 쓰려고 기억
         binding.tvRoomTitle.setText(getString(R.string.unit_name, unitName));
         binding.tvParticipants.setText(getString(R.string.room_participants_format, memberCount));
         binding.btnUnreadNotice.setVisibility(feature[3] ? View.VISIBLE : View.GONE);
@@ -243,7 +289,14 @@ public class AdminRoomActivity extends AppCompatActivity {
     // 머리의 작은 글자: "제3보병사단 · 부대 코드 A7K2QX"
     // 누르면 코드가 복사돼서, 대원들에게 메신저로 바로 보낼 수 있어요
     private void showUnitCode(AdminRoon unit) {
-        binding.tvRoomUnit.setText(getString(R.string.room_unit_with_code, unit.getUnitName(), unit.getUnitCode()));
+        // [변경] 끝에 내 역할도 붙여요: "제3보병사단 · 부대 코드 A7K2QX · 관리자"
+        String myRole;
+        if (UserManager.canManageUnit()) {
+            myRole = getString(R.string.role_manager);
+        } else {
+            myRole = getString(R.string.role_member);
+        }
+        binding.tvRoomUnit.setText(getString(R.string.room_unit_with_code_role, unit.getUnitName(), unit.getUnitCode(), myRole));
         binding.tvRoomUnit.setOnClickListener(view -> {
             // ClipboardManager = 폰의 "복사하기/붙여넣기" 저장 공간
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -378,6 +431,113 @@ public class AdminRoomActivity extends AppCompatActivity {
             days = 0;   // 예정일이 지났는데 진급일이 저장 안 된 경우 (진급 누락) → D-0 으로
         }
         binding.tvPromotionSub.setText(getString(R.string.room_promotion_sub_format, User.rankToKorean(next), days));
+    }
+
+    // ───────────── [추가] 행정반 편집 (≡ 메뉴 → 편집) ─────────────
+
+    // 행정반을 만들 때 쓴 바텀시트 두 장(AdminEntryActivity)을 그대로 다시 써요.
+    // 다른 점은 딱 두 가지:
+    //   1. 칸들을 지금 저장된 값으로 미리 채워 둬요
+    //   2. 마지막에 createUnit(새로 만들기) 대신 saveUnit(덮어쓰기)을 불러요
+    private void showEditSheet() {
+        // 아직 행정반 정보를 못 읽었으면 편집할 것이 없어요
+        if (currentUnit == null) {
+            return;
+        }
+
+        // ── 1단계: 부대 정보 ──
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        SheetCreateStep1Binding step1 = SheetCreateStep1Binding.inflate(getLayoutInflater());
+        sheet.setContentView(step1.getRoot());
+
+        step1.tvSheetKicker.setText(R.string.room_edit_kicker_step1);
+        step1.etUnitName.setText(currentUnit.getUnitName());
+        step1.etUnitNickname.setText(currentUnit.getNickname());
+        step1.etUnitDesc.setText(currentUnit.getDescription());
+        // 스피너는 글자가 아니라 "몇 번째 칸"으로 골라요 → 저장된 글자가 몇 번째인지 찾기
+        step1.spUnitType.setSelection(findIndex(R.array.unit_types, currentUnit.getUnitType()));
+        sheet.show();
+
+        step1.btnClose.setOnClickListener(view -> sheet.dismiss());
+
+        step1.btnNext.setOnClickListener(view -> {
+            String unitName = step1.etUnitName.getText().toString().trim();
+            if (unitName.isEmpty()) {
+                step1.etUnitName.setError("부대명을 입력해주세요");
+                return;
+            }
+
+            // ── 2단계: 기능 + 관리 설정 ──
+            sheet.dismiss();
+            BottomSheetDialog sheet2 = new BottomSheetDialog(this);
+            SheetCreateStep2Binding step2 = SheetCreateStep2Binding.inflate(getLayoutInflater());
+            sheet2.setContentView(step2.getRoot());
+
+            step2.tvSheetKicker.setText(R.string.room_edit_kicker_step2);
+            step2.btnSubmit.setText(R.string.room_edit_submit);
+            // 지금 켜져 있는 기능에 체크 (순서: 캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
+            boolean[] now = currentUnit.getFeatures();
+            step2.cbFeatureCalendar.setChecked(now[0]);
+            step2.cbFeatureQuest.setChecked(now[1]);
+            step2.cbFeaturePromotion.setChecked(now[2]);
+            step2.cbFeatureNotice.setChecked(now[3]);
+            step2.cbFeatureAlert.setChecked(now[4]);
+            step2.cbFeatureLetter.setChecked(now[5]);
+            step2.spEditPermission.setSelection(findIndex(R.array.edit_permissions, currentUnit.getEditPermission()));
+            step2.swActivityLog.setChecked(currentUnit.isActivityLog());
+            sheet2.show();
+
+            step2.btnClose.setOnClickListener(view2 -> sheet2.dismiss());
+            step2.btnPrev.setOnClickListener(view2 -> {
+                sheet2.dismiss();
+                sheet.show();
+            });
+
+            // 저장하기
+            step2.btnSubmit.setOnClickListener(view2 -> {
+                boolean[] newFeatures = new boolean[6];
+                newFeatures[0] = step2.cbFeatureCalendar.isChecked();
+                newFeatures[1] = step2.cbFeatureQuest.isChecked();
+                newFeatures[2] = step2.cbFeaturePromotion.isChecked();
+                newFeatures[3] = step2.cbFeatureNotice.isChecked();
+                newFeatures[4] = step2.cbFeatureAlert.isChecked();
+                newFeatures[5] = step2.cbFeatureLetter.isChecked();
+
+                // currentUnit 을 고친 다음 통째로 다시 저장 (부대 코드, 인원 수, 생성자는 그대로)
+                currentUnit.setUnitName(unitName);
+                currentUnit.setNickname(step1.etUnitNickname.getText().toString().trim());
+                currentUnit.setUnitType(step1.spUnitType.getSelectedItem().toString());
+                currentUnit.setDescription(step1.etUnitDesc.getText().toString().trim());
+                currentUnit.setFeatures(newFeatures);
+                currentUnit.setEditPermission(step2.spEditPermission.getSelectedItem().toString());
+                currentUnit.setActivityLog(step2.swActivityLog.isChecked());
+
+                DataProvider.units().saveUnit(currentUnit, new DataCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        sheet2.dismiss();
+                        Toast.makeText(AdminRoomActivity.this, R.string.room_edit_saved, Toast.LENGTH_SHORT).show();
+                        showUnitInfo();   // 바뀐 이름과 기능으로 화면 다시 그리기
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        Toast.makeText(AdminRoomActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        });
+    }
+
+    // 배열(arrays_admin.xml)에서 value 가 몇 번째 칸인지 찾기. 없으면 0번째
+    private int findIndex(int arrayId, String value) {
+        String[] items = getResources().getStringArray(arrayId);
+        for (int i = 0; i < items.length; i++) {
+            if (items[i].equals(value)) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     // 마음의 편지 창 띄우기 (카드, 메뉴 팝업 두 곳에서 사용)
