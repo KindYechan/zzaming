@@ -8,7 +8,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/quest_canvas"
-    tools:context=".QuestXpDetailActivity">
+    tools:context=".quest.QuestXpDetailActivity">
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -214,30 +214,36 @@
                         android:accessibilityHeading="true" />
 
                     <LinearLayout
+                        android:id="@+id/xp_detail_rule_list"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/xp_detail_rule_range"
-                            style="@style/QuestTextBody"
-                            android:layout_width="0dp"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/quest_xp_range_4"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="8dp" />
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/xp_detail_rule_xp"
-                            style="@style/QuestTextBody"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/quest_xp_detail_sample_threshold"
-                            android:gravity="end|center_vertical"
-                            android:textColor="@color/quest_brand" />
+                            <TextView
+                                android:id="@+id/xp_detail_rule_range"
+                                style="@style/QuestTextBody"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="8dp"
+                                android:text="@string/quest_xp_range_4" />
 
+                            <TextView
+                                android:id="@+id/xp_detail_rule_xp"
+                                style="@style/QuestTextBody"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="end|center_vertical"
+                                android:text="@string/quest_xp_detail_sample_threshold"
+                                android:textColor="@color/quest_brand" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <TextView

@@ -26,7 +26,6 @@ import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.data.DataProvider;
 import com.example.jjamyechan.data.QuestRepository;
 import com.example.jjamyechan.quest.Quest;
-import com.example.jjamyechan.quest.QuestViewModel;
 import com.example.jjamyechan.quest.QuestXp;
 import com.example.jjamyechan.databinding.ActivityAdminRoomBinding;
 import com.example.jjamyechan.databinding.DialogBroadcastBinding;
@@ -345,10 +344,27 @@ public class AdminRoomActivity extends AppCompatActivity {
     // ───────────── 퀘스트: 요약 카드의 "긴박한 퀘스트" + 퀘스트 카드 ─────────────
 
     private void showRoomQuests() {
-        // 홈 화면과 같은 방법: 퀘스트 화면의 QuestViewModel 을 그대로 써요
-        QuestViewModel questModel = new QuestViewModel();
-        QuestRepository.QuestData data = questModel.getData();
+        User user = UserManager.getCurrentUser();
+        if (user == null) return;
 
+        // [서버 연동] 저장소(Firestore)에서 비동기로 퀘스트를 읽어 온 뒤 그리기
+        DataProvider.quests().loadAll(user.getUnitCode(), user.getEmail(), new DataCallback<QuestRepository.QuestData>() {
+            @Override
+            public void onSuccess(QuestRepository.QuestData loaded) {
+                if (isFinishing() || isDestroyed()) return;
+                QuestRepository.QuestData data = (loaded != null) ? loaded : new QuestRepository.QuestData();
+                bindRoomQuests(data);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                bindRoomQuests(new QuestRepository.QuestData());
+            }
+        });
+    }
+
+    private void bindRoomQuests(QuestRepository.QuestData data) {
         // 아직 완료하지 않은 첫 번째 퀘스트 찾기
         Quest next = null;
         for (Quest quest : data.quests) {

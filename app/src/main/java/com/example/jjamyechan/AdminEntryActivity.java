@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.data.DataProvider;
+import com.example.jjamyechan.data.FirebaseUnitRepository;
 import com.example.jjamyechan.databinding.ActivityAdminEntryBinding;
 import com.example.jjamyechan.databinding.SheetCreateStep1Binding;
 import com.example.jjamyechan.databinding.SheetCreateStep2Binding;
@@ -156,12 +157,22 @@ public class AdminEntryActivity extends AppCompatActivity {
                         public void onSuccess(AdminRoon created) {
                             me.setUnitCode(created.getUnitCode());
                             me.setRole("owner");
-                            UserManager.saveCurrentUser();
+                            PromotionRuleManager.invalidateCache();
+                            // 유저 문서의 unitCode/role 이 서버에 저장된 뒤 행정반 화면으로 이동해야
+                            // Firestore 보안 규칙(isMemberOf/isEditorOf)이 첫 조회부터 정상 통과해요
+                            UserManager.saveCurrentUser(new DataCallback<Void>() {
+                                @Override
+                                public void onSuccess(Void result) {
+                                    sheet2.dismiss();
+                                    startActivity(new Intent(AdminEntryActivity.this, AdminRoomActivity.class));
+                                    finish();
+                                }
 
-                            // [변경] 행정반 화면은 저장소에서 정보를 읽어서, Intent 로 값을 넘길 필요가 없어요
-                            sheet2.dismiss();
-                            startActivity(new Intent(AdminEntryActivity.this, AdminRoomActivity.class));
-                            finish();
+                                @Override
+                                public void onFailure(Exception e) {
+                                    Toast.makeText(AdminEntryActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
+                                }
+                            });
                         }
 
                         @Override
@@ -206,16 +217,30 @@ public class AdminEntryActivity extends AppCompatActivity {
                     User me = UserManager.getCurrentUser();
                     me.setUnitCode(unit.getUnitCode());
                     me.setRole("member");
-                    UserManager.saveCurrentUser();
+                    PromotionRuleManager.invalidateCache();
 
-                    // 2. 행정반 인원 수 +1
-                    unit.setMemberCount(unit.getMemberCount() + 1);
-                    DataProvider.units().saveUnit(unit, null);
+                    // 2. 행정반 인원 수 +1 (Firebase 모드에서는 동시 가입 충돌 방지를 위해 원자적 증감)
+                    if (DataProvider.units() instanceof FirebaseUnitRepository) {
+                        ((FirebaseUnitRepository) DataProvider.units()).incrementMemberCount(unit.getUnitCode(), 1, null);
+                    } else {
+                        unit.setMemberCount(unit.getMemberCount() + 1);
+                        DataProvider.units().saveUnit(unit, null);
+                    }
 
-                    // 3. 행정반 화면으로
-                    sheet.dismiss();
-                    startActivity(new Intent(this, AdminRoomActivity.class));
-                    finish();
+                    // 3. 유저 문서 저장 완료 후 행정반 화면으로 이동 (Firestore 보안 규칙 통과 보장)
+                    UserManager.saveCurrentUser(new DataCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void result) {
+                            sheet.dismiss();
+                            startActivity(new Intent(AdminEntryActivity.this, AdminRoomActivity.class));
+                            finish();
+                        }
+
+                        @Override
+                        public void onFailure(Exception e) {
+                            Toast.makeText(AdminEntryActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                    });
                 })
                 .show();
     }

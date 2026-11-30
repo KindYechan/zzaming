@@ -1,6 +1,7 @@
 package com.example.jjamyechan;
 
 import com.example.jjamyechan.data.DataCallback;
+import com.example.jjamyechan.data.UserRepository;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -109,7 +110,16 @@ public class SignupActivity extends AppCompatActivity {
 
                 @Override
                 public void onFailure(Exception e) {
-                    binding.etUsername.setError(getString(R.string.auth_error_duplicate));
+                    if (e instanceof UserRepository.DuplicateException) {
+                        binding.etUsername.setError(getString(R.string.auth_error_duplicate));
+                    } else if (e != null && e.getMessage() != null && e.getMessage().contains("비밀번호")) {
+                        binding.etPassword.setError(e.getMessage());
+                    } else {
+                        String msg = (e != null && e.getMessage() != null)
+                                ? e.getMessage()
+                                : getString(R.string.auth_error_duplicate);
+                        Toast.makeText(SignupActivity.this, msg, Toast.LENGTH_SHORT).show();
+                    }
                 }
             });
         });

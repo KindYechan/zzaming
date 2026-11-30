@@ -22,8 +22,8 @@ import com.example.jjamyechan.data.QuestRepository;
 import com.example.jjamyechan.databinding.ActivityMainBinding;
 import com.example.jjamyechan.quest.Quest;
 import com.example.jjamyechan.quest.QuestBundle;
+import com.example.jjamyechan.quest.QuestProgress;
 import com.example.jjamyechan.quest.QuestRank;
-import com.example.jjamyechan.quest.QuestViewModel;
 import com.example.jjamyechan.quest.QuestXp;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -287,19 +287,35 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 퀘스트 화면이 쓰는 QuestViewModel 을 그대로 써요.
-        // 만들 때 저장소에서 읽어 오고, 처음이면 예시 퀘스트를 채워 줘요.
-        QuestViewModel questModel = new QuestViewModel();
-        QuestRepository.QuestData data = questModel.getData();
         User user = UserManager.getCurrentUser();
+        if (user == null) return;
 
-        // 1. 경험치 줄 (layout_xp_preview.xml)
-        long totalXp = QuestXp.getTotalXp(QuestXp.getCompletedXp(data));
-        binding.xpPerview.tvLevel.setText(String.valueOf(QuestXp.getLevel(totalXp)));
+        // [서버 연동] 저장소(Firestore)에서 비동기로 퀘스트와 진행도를 읽어 온 뒤 카드 그리기
+        DataProvider.quests().loadAll(user.getUnitCode(), user.getEmail(), new DataCallback<QuestRepository.QuestData>() {
+            @Override
+            public void onSuccess(QuestRepository.QuestData loaded) {
+                if (isFinishing() || isDestroyed()) return;
+                QuestRepository.QuestData data = (loaded != null) ? loaded : new QuestRepository.QuestData();
+                bindQuestCard(data, user);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                bindQuestCard(new QuestRepository.QuestData(), user);
+            }
+        });
+    }
+
+    private void bindQuestCard(QuestRepository.QuestData data, User user) {
+        // 1. 경험치 줄 (layout_xp_preview.xml) — 퀘스트 화면과 동일한 구간별 레벨업 기준으로 계산
+        long completedXp = QuestXp.getCompletedXp(data);
+        QuestXp.XpState xpState = QuestXp.calculate(completedXp, data.levelRequirements);
+        binding.xpPerview.tvLevel.setText(String.valueOf(xpState.level));
         binding.xpPerview.tvXpName.setText(getString(R.string.xp_name_format, user.getName(), User.rankToKorean(user.getRank())));
-        binding.xpPerview.tvXpValue.setText(getString(R.string.xp_value_format, QuestXp.getXpInLevel(totalXp), QuestXp.XP_PER_LEVEL));
-        binding.xpPerview.progressXp.setMax((int) QuestXp.XP_PER_LEVEL);
-        binding.xpPerview.progressXp.setProgress((int) QuestXp.getXpInLevel(totalXp));
+        binding.xpPerview.tvXpValue.setText(getString(R.string.xp_value_format, xpState.currentXp, (long) xpState.nextLevelXp));
+        binding.xpPerview.progressXp.setMax(xpState.nextLevelXp);
+        binding.xpPerview.progressXp.setProgress((int) Math.min(xpState.currentXp, xpState.nextLevelXp));
 
         // 2. 아직 안 한 퀘스트 고르기 (내 계급 퀘스트만. 간부는 전부)
         QuestRank myRank = QuestXp.toQuestRank(user.getRank());
@@ -340,14 +356,16 @@ public class MainActivity extends AppCompatActivity {
             dues[i].setText(bundle != null ? bundle.getName() : "");   // 마감일 자리에 묶음 이름
             xps[i].setText(getString(R.string.quest_xp_reward_format, quest.getRewardXp()));
 
-            // 동그라미를 누르면 완료 → 저장 → 카드 다시 그리기
-
-            // Todo: 여기서 그냥 버튼 누르면 완료되는 방식이 너무 심심하니깐, 효과 혹은 dialog를 추가해보자요~
+            // 동그라미를 누르면 완료 → 해당 퀘스트 진행도 1건만 즉시 서버 저장 → 카드 다시 그리기
             checks[i].setOnClickListener(view -> {
                 QuestXp.setCompleted(data, quest, true);
-                questModel.save();
+                DataProvider.quests().saveProgress(
+                        user.getEmail(),
+                        new QuestProgress(quest.getQuestId(), true),
+                        null
+                );
                 Toast.makeText(this, getString(R.string.home_quest_done, quest.getRewardXp()), Toast.LENGTH_SHORT).show();
-                showQuestCard();
+                bindQuestCard(data, user);
             });
             rows[i].setOnClickListener(view -> FeatureNavigator.openQuest(this));
         }

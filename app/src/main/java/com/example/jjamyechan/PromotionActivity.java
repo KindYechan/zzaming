@@ -8,6 +8,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
+import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.databinding.ActivityPromotionBinding;
 import com.example.jjamyechan.databinding.ItemPromotionAssessmentBinding;
 
@@ -58,14 +59,30 @@ public class PromotionActivity extends AppCompatActivity {
             drawRule();        // 새 계급 규칙으로 카드 다시 그리기 (안에서 updateResult 도 부름)
         });
 
-        drawRule();
+        loadAndDrawRule();
     }
     // 바뀐 규칙으로 다시 그리기
     @Override
     protected void onRestart() {
         super.onRestart();
         answers.clear();
-        drawRule();
+        loadAndDrawRule();
+    }
+
+    private void loadAndDrawRule() {
+        PromotionRuleManager.ensureLoaded(new DataCallback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                if (isFinishing() || isDestroyed()) return;
+                drawRule();
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                drawRule();
+            }
+        });
     }
     // 판정 방식 카드 + 항목 카드 그리기
     private void drawRule() {
