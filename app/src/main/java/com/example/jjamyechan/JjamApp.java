@@ -18,5 +18,9 @@ public class JjamApp extends Application {
         super.onCreate();
         DataProvider.init(this);
         UserManager.restoreLogin();
+
+        // 알림 설정 메서드들
+        PushManager.syncSubscription(this);
+        BroadcastNotifier.createChannel(this);
     }
 }

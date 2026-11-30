@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:name=".JjamApp"
         android:allowBackup="true"
@@ -49,6 +50,20 @@
         <activity android:name=".community.PostActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".community.PostComposeActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".community.PostDetailActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+
+<!--        메시지 받는 패키지-->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="broadcast_channel" />
+
+<!--        서비스 등록-->
+        <service
+            android:name=".JjamMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

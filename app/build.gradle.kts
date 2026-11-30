@@ -43,11 +43,12 @@ dependencies {
     implementation(libs.material)
     implementation(libs.gson)   // 객체 <-> JSON 변환 (로컬 저장소 및 유저 캐시용)
 
-    // Firebase (Auth + Cloud Firestore)
+    // Firebase (Auth + Cloud Firestore + 메시지 기능까지!!!!)
     implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
 
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)

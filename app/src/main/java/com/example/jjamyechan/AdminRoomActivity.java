@@ -104,19 +104,52 @@ public class AdminRoomActivity extends AppCompatActivity {
                     dialogBinding.etBroadcast.setError("전파 사항을 입력해주세요");
                     return;
                 }
+
+
+                String type;
+                String title;
+                String toastMsg;
                 // 식사의 경우
                 if (broadcastType == R.id.rb_type_meal) {
-                    Toast.makeText(this, "대원들에게 식사 알림을 전파하였습니다", Toast.LENGTH_LONG).show();
+                    type = "meal";
+                    title = "[식사] 행정반 전파사항";
+                    toastMsg = "대원들에게 식사 알림을 전파하였습니다";
                 }
                 // 호출의 경우
                 else if (broadcastType == R.id.rb_type_call) {
-                    Toast.makeText(this, "대원들에게 호출 알림을 전파하였습니다", Toast.LENGTH_LONG).show();
+                    type = "call";
+                    title = "[호출] 행정반 전파사항";
+                    toastMsg = "대원들에게 호출 알림을 전파하였습니다";
                 }
                 // 긴급의 경우
                 else {
-                    Toast.makeText(this, "대원들에게 긴급 알림을 전파하였습니다", Toast.LENGTH_LONG).show();
+                    type = "urgent";
+                    title = "[긴급] 행정반 전파사항";
+                    toastMsg = "대원들에게 긴급 알림을 전파하였습니다";
                 }
-                dialog.dismiss();
+
+                //-------------------- 알림 FCM 추가 ------------------------
+                User me = UserManager.getCurrentUser();
+                String unitCode = (me != null) ? me.getUnitCode() : null;
+
+                // 연타(중복 발송) 방지
+                dialogBinding.btnSubmit.setEnabled(false);
+
+                // 알림 보내기(Firestore 이용)
+                PushManager.sendBroadcast(unitCode, type, title, broadcast, new DataCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        Toast.makeText(AdminRoomActivity.this, toastMsg, Toast.LENGTH_LONG).show();
+                        dialog.dismiss();
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        dialogBinding.btnSubmit.setEnabled(true);
+                        String msg = (e != null && e.getMessage() != null) ? e.getMessage() : "알 수 없는 오류";
+                        Toast.makeText(AdminRoomActivity.this, "전파 전송 실패: " + msg, Toast.LENGTH_SHORT).show();
+                    }
+                });
             });
         });
 

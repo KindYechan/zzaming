@@ -164,6 +164,10 @@ public class AdminEntryActivity extends AppCompatActivity {
                                 @Override
                                 public void onSuccess(Void result) {
                                     sheet2.dismiss();
+
+                                    // FCM(알림) 구독
+                                    PushManager.syncSubscription(AdminEntryActivity.this);
+
                                     startActivity(new Intent(AdminEntryActivity.this, AdminRoomActivity.class));
                                     finish();
                                 }
@@ -232,6 +236,10 @@ public class AdminEntryActivity extends AppCompatActivity {
                         @Override
                         public void onSuccess(Void result) {
                             sheet.dismiss();
+
+                            // FCM(알림) 구독
+                            PushManager.syncSubscription(AdminEntryActivity.this);
+
                             startActivity(new Intent(AdminEntryActivity.this, AdminRoomActivity.class));
                             finish();
                         }

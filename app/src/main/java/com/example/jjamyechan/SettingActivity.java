@@ -4,7 +4,9 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.CompoundButton;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -49,6 +51,8 @@ public class SettingActivity extends AppCompatActivity {
                     .setMessage(R.string.set_logout_confirm)
                     .setPositiveButton(R.string.set_confirm_yes, (dialog, which) -> {
                         UserManager.logout();
+                        // FCM(알림) 구독 업데이트
+                        PushManager.syncSubscription(this);
                         Intent intent = new Intent(this, LoginActivity.class);
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                         startActivity(intent);
@@ -71,11 +75,25 @@ public class SettingActivity extends AppCompatActivity {
                     .setMessage(message)
                     .setPositiveButton(R.string.set_confirm_yes, (dialog, which) -> {
                         UserManager.leaveUnit();
+                        // FCM(알림) 구독 업데이트
+                        PushManager.syncSubscription(this);
+
                         showProfile();
                     })
                     .setNegativeButton(R.string.set_confirm_no, null)   // null = 그냥 닫기
                     .show();
         });
+
+        // 알림 수신 초기상태 반영
+        binding.swBroadcastAlert.setChecked(PushManager.isBroadcastEnabled(this));
+        // 알림 수신 체크 리스너
+        binding.swBroadcastAlert.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(@NonNull CompoundButton compoundButton, boolean isChecked) {
+                PushManager.setBroadcastEnabled(SettingActivity.this, isChecked);
+            }
+        });
+
     }
     protected void onRestart() {
         super.onRestart();

@@ -1,13 +1,20 @@
 package com.example.jjamyechan;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -34,6 +41,15 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
+
+    //-------------------- 알림 권한 런처------------------------
+    private final ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), new ActivityResultCallback<Boolean>() {
+        @Override
+        public void onActivityResult(Boolean o) {
+
+        }
+    });
+    //-------------------- 알림 권한 런처 끝------------------------
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,6 +105,9 @@ public class MainActivity extends AppCompatActivity {
             }
             return true;
         });
+
+        // 알림 권한 체크 함수 ---------------------
+        requestNotificationPermission();
     }
     // 화면이 보일 때마다 (처음 열 때 + 다른 화면에서 돌아올 때) 최신 값으로 다시 그려요.
     // 캘린더에서 일정을 추가하거나 퀘스트를 완료하고 돌아오면 바로 반영돼요.
@@ -380,4 +399,14 @@ public class MainActivity extends AppCompatActivity {
             binding.rowQuest1.setOnClickListener(view -> FeatureNavigator.openQuest(this));
         }
     }
+
+    // -------------------- 알림권한 확인 -------------------------
+    private void requestNotificationPermission() {
+        if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) { //체크한번 함, checkSelfPermission, 리턴값이, PackageManager.PERMISSION_GRANTED, 상수로 되어있음
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
+    }
+    // --------------------- 알림권한 확인 끝 ----------------------
 }
