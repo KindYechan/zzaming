@@ -582,15 +582,51 @@ public class AdminRoomActivity extends AppCompatActivity {
             dialog.dismiss();
         });
 
-        // 보내기 버튼 누르면 (서버랑 연동 예정)
+        // [수정 내역]
+        // - 최초 원래 코드:
+        //     dialogBinding.btnSubmit.setOnClickListener(view2 -> {
+        //         String letter = dialogBinding.etLetter.getText().toString().trim();
+        //         if (letter.isEmpty()) { dialogBinding.etLetter.setError("내용을 입력해주세요"); return; }
+        //         Toast.makeText(this, letter, Toast.LENGTH_LONG).show();
+        //         dialog.dismiss();
+        //     });
+        // - 수정 의도: 마음의 편지 간편 작성 다이얼로그 제출 시 단순히 토스트만 띄우던 초기 로직을 실제 DB 및 간부 수신함으로 저장되도록 연동
+        // - 수정 내용: Post 객체 생성 후 DataProvider.community().publishPost()를 통한 익명 게시글 실제 등록 로직으로 교체
         dialogBinding.btnSubmit.setOnClickListener(view2 -> {
             String letter = dialogBinding.etLetter.getText().toString().trim();
             if (letter.isEmpty()) {
                 dialogBinding.etLetter.setError("내용을 입력해주세요");
                 return;
             }
-            Toast.makeText(this, letter, Toast.LENGTH_LONG).show();
-            dialog.dismiss();
+
+            String title = letter.length() > 20 ? letter.substring(0, 20) + "..." : letter;
+            if (title.contains("\n")) {
+                title = title.substring(0, title.indexOf("\n"));
+            }
+
+            Post newPost = new Post(
+                    "p_" + System.currentTimeMillis(),
+                    title,
+                    letter,
+                    "",
+                    "익명",
+                    "방금 전",
+                    new java.util.ArrayList<>(),
+                    "마음의 편지"
+            );
+
+            DataProvider.community().publishPost(newPost, new CommunityRepository.OnCompleteListener() {
+                @Override
+                public void onSuccess() {
+                    Toast.makeText(AdminRoomActivity.this, "익명 마음의 편지가 접수되었습니다.", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    Toast.makeText(AdminRoomActivity.this, "마음의 편지 접수에 실패했습니다.", Toast.LENGTH_SHORT).show();
+                }
+            });
         });
     }
 }

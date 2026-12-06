@@ -120,7 +120,7 @@ public class ScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private void bindScheduleItem(ScheduleViewHolder holder, ScheduleItem item, boolean isSectionChanged) {
         if (isSectionChanged) {
             holder.binding.layoutSectionHeader.setVisibility(View.VISIBLE);
-            holder.binding.tvSectionTitle.setText(getSectionTitle(getSection(item)));
+            holder.binding.tvSectionTitle.setText(getSectionTitle(getSection(item), item));
         } else {
             holder.binding.layoutSectionHeader.setVisibility(View.GONE);
         }
@@ -134,9 +134,26 @@ public class ScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             holder.binding.tvLocation.setVisibility(View.GONE);
         }
 
+        // [수정 내역]
+        // - 최초 원래 코드: int colorRes = "부대".equals(type) ? R.color.forest_700 : ("휴가".equals(type) ? R.color.vacation_text : R.color.personal);
+        // - 수정 의도: 전역일 및 진급일 등 특수 일정 타입("특수") 표출 시 칙칙한 파란색(#3B5870) 스펙 적용
+        // - 수정 내용: "특수" 타입 조건 분기를 추가하여 R.color.special_schedule 색상 매핑
         String type = (item.getType() != null) ? item.getType() : "";
-        int colorRes = "부대".equals(type) ? R.color.forest_700 : ("휴가".equals(type) ? R.color.vacation_text : R.color.personal);
-        int barColorRes = "부대".equals(type) ? R.color.forest_500 : ("휴가".equals(type) ? R.color.vacation : R.color.personal);
+        int colorRes;
+        int barColorRes;
+        if ("부대".equals(type)) {
+            colorRes = R.color.forest_700;
+            barColorRes = R.color.forest_500;
+        } else if ("특수".equals(type)) {
+            colorRes = R.color.special_schedule;
+            barColorRes = R.color.special_schedule;
+        } else if ("휴가".equals(type)) {
+            colorRes = R.color.vacation_text;
+            barColorRes = R.color.vacation;
+        } else {
+            colorRes = R.color.personal;
+            barColorRes = R.color.personal;
+        }
 
         int textColor = ContextCompat.getColor(holder.itemView.getContext(), colorRes);
         int barColor = ContextCompat.getColor(holder.itemView.getContext(), barColorRes);
@@ -169,7 +186,7 @@ public class ScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private void bindVacationItem(VacationViewHolder holder, ScheduleItem item, boolean isSectionChanged) {
         if (isSectionChanged) {
             holder.binding.layoutSectionHeader.setVisibility(View.VISIBLE);
-            holder.binding.tvSectionTitle.setText(getSectionTitle(getSection(item)));
+            holder.binding.tvSectionTitle.setText(getSectionTitle(getSection(item), item));
         } else {
             holder.binding.layoutSectionHeader.setVisibility(View.GONE);
         }
@@ -216,14 +233,17 @@ public class ScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         }
     }
 
-    private String getSectionTitle(String sectionKey) {
+    private String getSectionTitle(String sectionKey, ScheduleItem item) {
         switch (sectionKey) {
             case "SELECTED_DATE":
-                return "선택 날짜";
+                if (item != null && todayStr != null && todayStr.equals(item.getDate())) {
+                    return "오늘 일정";
+                }
+                return "선택한 날짜 일정";
             case "THIS_MONTH":
-                return "이번 달";
+                return "이번 달 남은 일정";
             case "FUTURE":
-                return "앞으로의 일정";
+                return "다가오는 일정";
             case "PAST":
                 return "지난 일정";
             default:
