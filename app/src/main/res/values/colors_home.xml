@@ -34,6 +34,4 @@
     <!-- 퀘스트 / 경험치 -->
     <color name="xp_reward">#FF54725C</color>
     <color name="urgent">#FFB35B4E</color>
-    <color name="dday_text">#FFA45649</color>
-    <color name="dday_bg">#FFF7E9E5</color>
 </resources>

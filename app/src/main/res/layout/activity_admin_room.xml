@@ -231,15 +231,6 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <TextView
-                            android:id="@+id/tv_urgent_dday"
-                            style="@style/JjamText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/quest1_dday"
-                            android:textColor="@color/summary_dday"
-                            android:textSize="@dimen/text_tiny"
-                            android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -383,20 +374,6 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
-
-                        <TextView
-                            style="@style/JjamText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_urgent_pill"
-                            android:paddingStart="6dp"
-                            android:paddingTop="3dp"
-                            android:paddingEnd="6dp"
-                            android:paddingBottom="3dp"
-                            android:text="@string/room_quest_pill"
-                            android:textColor="@color/urgent_pill_text"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tv_room_quest_name"

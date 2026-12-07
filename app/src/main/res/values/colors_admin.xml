@@ -38,13 +38,10 @@
     <color name="summary_box">#17FFFFFF</color>
     <color name="summary_mini_icon">#1AFFFFFF</color>
     <color name="summary_small">#FFAEC1B1</color>
-    <color name="summary_dday">#FFEAD3AC</color>
     <color name="broadcast_bg">#FFDCE8CB</color>
     <color name="broadcast_icon_bg">#FFF8FBF4</color>
     <color name="broadcast_text">#FF31563E</color>
     <color name="broadcast_sub">#FF71886F</color>
-    <color name="urgent_pill_text">#FFA65347</color>
-    <color name="urgent_pill_bg">#FFF4E3DE</color>
     <color name="reward_text">#FF416449</color>
     <color name="reward_bg">#FFE1EBDC</color>
     <color name="completion_text">#FF7B887F</color>

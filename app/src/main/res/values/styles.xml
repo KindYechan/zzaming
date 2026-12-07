@@ -10,7 +10,7 @@
         <item name="android:includeFontPadding">false</item>
     </style>
 
-    <!-- "이번 주", "D-DAY 임박" 같은 작은 머리말 -->
+    <!-- "이번 주", "진행 중" 같은 작은 머리말 -->
     <style name="JjamText.Kicker">
         <item name="android:textSize">@dimen/text_tiny</item>
         <item name="android:textStyle">bold</item>

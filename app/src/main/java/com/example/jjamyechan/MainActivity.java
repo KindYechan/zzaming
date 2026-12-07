@@ -353,13 +353,9 @@ public class MainActivity extends AppCompatActivity {
         View[] checks = {binding.checkQuest1, binding.checkQuest2};
         TextView[] titles = {binding.tvQuest1Title, binding.tvQuest2Title};
         TextView[] dues = {binding.tvQuest1Due, binding.tvQuest2Due};
-        TextView[] ddays = {binding.tvQuest1Dday, binding.tvQuest2Dday};
         TextView[] xps = {binding.tvQuest1Xp, binding.tvQuest2Xp};
 
         for (int i = 0; i < 2; i++) {
-            // 퀘스트에는 마감일이 아직 없어서 D-day 배지는 숨겨요
-            ddays[i].setVisibility(View.GONE);
-
             if (i >= todo.size()) {
                 rows[i].setVisibility(View.GONE);   // 보여 줄 퀘스트가 모자라면 줄 숨기기
                 continue;                           // 아래는 건너뛰고 다음 줄로

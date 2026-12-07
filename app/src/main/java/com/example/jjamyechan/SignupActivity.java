@@ -5,6 +5,7 @@ import com.example.jjamyechan.data.UserRepository;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Patterns;
 import android.view.View;
 import android.widget.Toast;
 
@@ -78,7 +79,13 @@ public class SignupActivity extends AppCompatActivity {
             }
 
             if (username.isEmpty()) {
-                binding.etUsername.setError("ID를 입력해주세요");
+                binding.etUsername.setError(getString(R.string.auth_error_email_empty));
+                return;
+            }
+            // 이메일 형식인지 확인 (예: name@email.com)
+            // Patterns.EMAIL_ADDRESS = 안드로이드가 미리 만들어 둔 "이메일 모양" 규칙
+            if (!Patterns.EMAIL_ADDRESS.matcher(username).matches()) {
+                binding.etUsername.setError(getString(R.string.auth_error_email_format));
                 return;
             }
             if (password.isEmpty()) {

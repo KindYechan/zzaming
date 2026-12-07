@@ -43,14 +43,13 @@
     <string name="home_schedule_desc">연병장 집합 · 전투복</string>
 
     <!-- 홈: 퀘스트 카드 -->
-    <string name="home_quest_kicker">D-DAY 임박</string>
+    <string name="home_quest_kicker">진행 중</string>
     <string name="home_quest_title">퀘스트</string>
     <string name="quest1_title">개인화기 손질</string>
     <string name="quest1_due">오늘 18:00까지</string>
     <string name="quest1_xp">+80 XP</string>
     <string name="quest2_title">체력검정 준비</string>
     <string name="quest2_due">6월 18일까지</string>
-    <string name="quest2_dday">D-2</string>
     <string name="quest2_xp">+120 XP</string>
 
 

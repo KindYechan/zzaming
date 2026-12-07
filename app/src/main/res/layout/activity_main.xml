@@ -1029,21 +1029,6 @@
                         android:orientation="vertical">
     
                         <TextView
-                            android:id="@+id/tv_quest1_dday"
-                            style="@style/JjamText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_dday_badge"
-                            android:paddingStart="7dp"
-                            android:paddingTop="5dp"
-                            android:paddingEnd="7dp"
-                            android:paddingBottom="5dp"
-                            android:text="@string/quest1_dday"
-                            android:textColor="@color/dday_text"
-                            android:textSize="@dimen/text_tiny"
-                            android:textStyle="bold" />
-    
-                        <TextView
                             android:id="@+id/tv_quest1_xp"
                             style="@style/JjamText"
                             android:layout_width="wrap_content"
@@ -1112,21 +1097,6 @@
                         android:layout_height="wrap_content"
                         android:gravity="end"
                         android:orientation="vertical">
-    
-                        <TextView
-                            android:id="@+id/tv_quest2_dday"
-                            style="@style/JjamText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_dday_badge"
-                            android:paddingStart="7dp"
-                            android:paddingTop="5dp"
-                            android:paddingEnd="7dp"
-                            android:paddingBottom="5dp"
-                            android:text="@string/quest2_dday"
-                            android:textColor="@color/dday_text"
-                            android:textSize="@dimen/text_tiny"
-                            android:textStyle="bold" />
     
                         <TextView
                             android:id="@+id/tv_quest2_xp"

@@ -407,8 +407,6 @@ public class AdminRoomActivity extends AppCompatActivity {
             }
         }
 
-        // 퀘스트에는 마감일이 아직 없어서 D-day 배지는 숨겨요
-        binding.tvUrgentDday.setVisibility(View.GONE);
 
         if (next == null) {
             binding.tvUrgentQuest.setText(R.string.room_quest_empty);

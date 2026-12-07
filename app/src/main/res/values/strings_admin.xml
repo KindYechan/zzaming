@@ -67,13 +67,12 @@
     <string name="room_time_sample">09:41</string>
     <string name="room_unread_notice">미확인 공지</string>
     <string name="room_unread_count_sample">3건</string>
-    <string name="room_urgent_quest">긴박한 퀘스트</string>
+    <string name="room_urgent_quest">다음 퀘스트</string>
     <string name="room_urgent_quest_sample">개인화기 손질</string>
     <string name="room_broadcast">행정반\n전파사항</string>
     <string name="room_broadcast_sub">빠른 전파</string>
     <string name="action_detail">자세히보기</string>
     <string name="room_quest_title">퀘스트</string>
-    <string name="room_quest_pill">오늘까지</string>
     <string name="room_quest_name_sample">개인화기 손질 및\n검사 준비</string>
     <string name="room_quest_desc_sample">완료 후 분대장에게 보고</string>
     <string name="room_quest_reward_sample">+80 XP</string>

@@ -3,6 +3,7 @@ package com.example.jjamyechan;
 import com.example.jjamyechan.data.DataCallback;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Patterns;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -29,7 +30,12 @@ public class LoginActivity extends AppCompatActivity {
             String password = binding.etPassword.getText().toString().trim();
 
             if (username.isEmpty()) {
-                binding.etUsername.setError("ID를 입력해주세요");
+                binding.etUsername.setError(getString(R.string.auth_error_email_empty));
+                return;
+            }
+            // 회원가입과 같은 규칙으로 이메일 형식인지 확인
+            if (!Patterns.EMAIL_ADDRESS.matcher(username).matches()) {
+                binding.etUsername.setError(getString(R.string.auth_error_email_format));
                 return;
             }
             if (password.isEmpty()) {

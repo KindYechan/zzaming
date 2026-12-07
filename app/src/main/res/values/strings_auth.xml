@@ -5,9 +5,9 @@
 
     <!-- 로그인 -->
     <string name="auth_login_title">다시 만나서 반가워요</string>
-    <string name="auth_login_desc">아이디와 비밀번호를 입력해주세요.</string>
-    <string name="auth_label_username">아이디</string>
-    <string name="auth_hint_username">영문, 숫자 4자 이상</string>
+    <string name="auth_login_desc">이메일과 비밀번호를 입력해주세요.</string>
+    <string name="auth_label_username">이메일</string>
+    <string name="auth_hint_username">name@email.com</string>
     <string name="auth_label_password">비밀번호</string>
     <string name="auth_hint_password">8자 이상 입력해주세요</string>
     <string name="auth_no_account">아직 계정이 없나요?</string>
@@ -31,6 +31,8 @@
     <string name="auth_go_login">이미 계정이 있어요 · 로그인</string>
 
     <!-- 오류 메시지 -->
-    <string name="auth_error_login">아이디 또는 비밀번호를 확인해주세요.</string>
-    <string name="auth_error_duplicate">이미 사용 중인 아이디입니다.</string>
+    <string name="auth_error_login">이메일 또는 비밀번호를 확인해주세요.</string>
+    <string name="auth_error_duplicate">이미 가입된 이메일입니다.</string>
+    <string name="auth_error_email_empty">이메일을 입력해주세요</string>
+    <string name="auth_error_email_format">이메일 형식이 아니에요 (예: name@email.com)</string>
 </resources>
