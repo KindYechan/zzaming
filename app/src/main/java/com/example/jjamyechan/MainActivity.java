@@ -1,13 +1,20 @@
 package com.example.jjamyechan;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -22,8 +29,8 @@ import com.example.jjamyechan.data.QuestRepository;
 import com.example.jjamyechan.databinding.ActivityMainBinding;
 import com.example.jjamyechan.quest.Quest;
 import com.example.jjamyechan.quest.QuestBundle;
+import com.example.jjamyechan.quest.QuestProgress;
 import com.example.jjamyechan.quest.QuestRank;
-import com.example.jjamyechan.quest.QuestViewModel;
 import com.example.jjamyechan.quest.QuestXp;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -34,6 +41,15 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
+
+    //-------------------- 알림 권한 런처------------------------
+    private final ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), new ActivityResultCallback<Boolean>() {
+        @Override
+        public void onActivityResult(Boolean o) {
+
+        }
+    });
+    //-------------------- 알림 권한 런처 끝------------------------
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,6 +105,9 @@ public class MainActivity extends AppCompatActivity {
             }
             return true;
         });
+
+        // 알림 권한 체크 함수 ---------------------
+        requestNotificationPermission();
     }
     // 화면이 보일 때마다 (처음 열 때 + 다른 화면에서 돌아올 때) 최신 값으로 다시 그려요.
     // 캘린더에서 일정을 추가하거나 퀘스트를 완료하고 돌아오면 바로 반영돼요.
@@ -287,19 +306,35 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 퀘스트 화면이 쓰는 QuestViewModel 을 그대로 써요.
-        // 만들 때 저장소에서 읽어 오고, 처음이면 예시 퀘스트를 채워 줘요.
-        QuestViewModel questModel = new QuestViewModel();
-        QuestRepository.QuestData data = questModel.getData();
         User user = UserManager.getCurrentUser();
+        if (user == null) return;
 
-        // 1. 경험치 줄 (layout_xp_preview.xml)
-        long totalXp = QuestXp.getTotalXp(QuestXp.getCompletedXp(data));
-        binding.xpPerview.tvLevel.setText(String.valueOf(QuestXp.getLevel(totalXp)));
+        // [서버 연동] 저장소(Firestore)에서 비동기로 퀘스트와 진행도를 읽어 온 뒤 카드 그리기
+        DataProvider.quests().loadAll(user.getUnitCode(), user.getEmail(), new DataCallback<QuestRepository.QuestData>() {
+            @Override
+            public void onSuccess(QuestRepository.QuestData loaded) {
+                if (isFinishing() || isDestroyed()) return;
+                QuestRepository.QuestData data = (loaded != null) ? loaded : new QuestRepository.QuestData();
+                bindQuestCard(data, user);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                bindQuestCard(new QuestRepository.QuestData(), user);
+            }
+        });
+    }
+
+    private void bindQuestCard(QuestRepository.QuestData data, User user) {
+        // 1. 경험치 줄 (layout_xp_preview.xml) — 퀘스트 화면과 동일한 구간별 레벨업 기준으로 계산
+        long completedXp = QuestXp.getCompletedXp(data);
+        QuestXp.XpState xpState = QuestXp.calculate(completedXp, data.levelRequirements);
+        binding.xpPerview.tvLevel.setText(String.valueOf(xpState.level));
         binding.xpPerview.tvXpName.setText(getString(R.string.xp_name_format, user.getName(), User.rankToKorean(user.getRank())));
-        binding.xpPerview.tvXpValue.setText(getString(R.string.xp_value_format, QuestXp.getXpInLevel(totalXp), QuestXp.XP_PER_LEVEL));
-        binding.xpPerview.progressXp.setMax((int) QuestXp.XP_PER_LEVEL);
-        binding.xpPerview.progressXp.setProgress((int) QuestXp.getXpInLevel(totalXp));
+        binding.xpPerview.tvXpValue.setText(getString(R.string.xp_value_format, xpState.currentXp, (long) xpState.nextLevelXp));
+        binding.xpPerview.progressXp.setMax(xpState.nextLevelXp);
+        binding.xpPerview.progressXp.setProgress((int) Math.min(xpState.currentXp, xpState.nextLevelXp));
 
         // 2. 아직 안 한 퀘스트 고르기 (내 계급 퀘스트만. 간부는 전부)
         QuestRank myRank = QuestXp.toQuestRank(user.getRank());
@@ -340,14 +375,16 @@ public class MainActivity extends AppCompatActivity {
             dues[i].setText(bundle != null ? bundle.getName() : "");   // 마감일 자리에 묶음 이름
             xps[i].setText(getString(R.string.quest_xp_reward_format, quest.getRewardXp()));
 
-            // 동그라미를 누르면 완료 → 저장 → 카드 다시 그리기
-
-            // Todo: 여기서 그냥 버튼 누르면 완료되는 방식이 너무 심심하니깐, 효과 혹은 dialog를 추가해보자요~
+            // 동그라미를 누르면 완료 → 해당 퀘스트 진행도 1건만 즉시 서버 저장 → 카드 다시 그리기
             checks[i].setOnClickListener(view -> {
                 QuestXp.setCompleted(data, quest, true);
-                questModel.save();
+                DataProvider.quests().saveProgress(
+                        user.getEmail(),
+                        new QuestProgress(quest.getQuestId(), true),
+                        null
+                );
                 Toast.makeText(this, getString(R.string.home_quest_done, quest.getRewardXp()), Toast.LENGTH_SHORT).show();
-                showQuestCard();
+                bindQuestCard(data, user);
             });
             rows[i].setOnClickListener(view -> FeatureNavigator.openQuest(this));
         }
@@ -362,4 +399,14 @@ public class MainActivity extends AppCompatActivity {
             binding.rowQuest1.setOnClickListener(view -> FeatureNavigator.openQuest(this));
         }
     }
+
+    // -------------------- 알림권한 확인 -------------------------
+    private void requestNotificationPermission() {
+        if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) { //체크한번 함, checkSelfPermission, 리턴값이, PackageManager.PERMISSION_GRANTED, 상수로 되어있음
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
+    }
+    // --------------------- 알림권한 확인 끝 ----------------------
 }

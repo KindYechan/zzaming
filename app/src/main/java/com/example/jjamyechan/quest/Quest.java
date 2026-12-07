@@ -1,25 +1,29 @@
 package com.example.jjamyechan.quest;
 
-import com.example.jjamyechan.R;
-
 public class Quest {
     private String questId;
     private String bundleId;
     private String title;
     private String description;
     private int rewardXp;
-
     private QuestCategory category;
+    private int order;
 
-
+    public Quest() {
+    }
 
     public Quest(String questId, String bundleId, String title, String description, int rewardXp, QuestCategory category) {
+        this(questId, bundleId, title, description, rewardXp, category, 0);
+    }
+
+    public Quest(String questId, String bundleId, String title, String description, int rewardXp, QuestCategory category, int order) {
         this.questId = questId;
         this.bundleId = bundleId;
         this.title = title;
         this.description = description;
         this.rewardXp = rewardXp;
         this.category = category;
+        this.order = order;
     }
 
     public String getQuestId() {
@@ -42,6 +46,14 @@ public class Quest {
         return rewardXp;
     }
 
+    public QuestCategory getCategory() {
+        return category;
+    }
+
+    public int getOrder() {
+        return order;
+    }
+
     public void setQuestId(String questId) {
         this.questId = questId;
     }
@@ -62,11 +74,11 @@ public class Quest {
         this.rewardXp = rewardXp;
     }
 
-    public QuestCategory getCategory() {
-        return category;
-    }
-
     public void setCategory(QuestCategory category) {
         this.category = category;
+    }
+
+    public void setOrder(int order) {
+        this.order = order;
     }
 }

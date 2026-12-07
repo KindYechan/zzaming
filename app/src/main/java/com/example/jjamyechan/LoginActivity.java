@@ -41,6 +41,10 @@ public class LoginActivity extends AppCompatActivity {
                 @Override
                 public void onSuccess(User user) {
                     Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+
+                    // FCM(알림) 구독
+                    PushManager.syncSubscription(LoginActivity.this);
+
                     startActivity(intent);
                     finish();
                 }

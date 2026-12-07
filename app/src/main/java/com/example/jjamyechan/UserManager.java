@@ -2,6 +2,8 @@ package com.example.jjamyechan;
 
 import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.data.DataProvider;
+import com.example.jjamyechan.data.FirebaseUnitRepository;
+import com.example.jjamyechan.data.FirebaseUserRepository;
 
 /**
  * "지금 로그인한 사람"을 기억하고, 로그인·회원가입을 처리하는 곳.
@@ -66,6 +68,23 @@ public class UserManager {
     // LocalStore을 통해 저장한 데이터를 다시 불러와 로그인 정보를 다시 저장하는 작업
     public static void restoreLogin() {
         currentUser = DataProvider.users().getSavedLoginUser();
+
+        // Firebase 서버 모드라면 백그라운드에서 Firestore 최신 유저 프로필을 한 번 더 동기화해요
+        if (currentUser != null && DataProvider.users() instanceof FirebaseUserRepository) {
+            ((FirebaseUserRepository) DataProvider.users()).refreshCurrentUser(new DataCallback<User>() {
+                @Override
+                public void onSuccess(User fresh) {
+                    if (fresh != null) {
+                        currentUser = fresh;
+                    }
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    // 오프라인 등 실패 시 캐시된 currentUser 그대로 유지
+                }
+            });
+        }
     }
 
     // currentUser 를 고친 뒤에는 꼭 불러 주세요 (내 정보 수정, 진급일, 행정반 가입 등)
@@ -73,14 +92,22 @@ public class UserManager {
     // 바뀐 유저정보를 다시 저장소에 저장하기 위해 사용하는 함수
     // 주로 EditProfileActivity 및 AdminEntryActivity 에서 사용합니다.
     public static void saveCurrentUser() {
+        saveCurrentUser(null);
+    }
+
+    // 서버 반영 완료 후 다음 화면으로 이동해야 할 때(행정반 생성·가입 등) 콜백을 받을 수 있는 버전
+    public static void saveCurrentUser(DataCallback<Void> callback) {
         if (currentUser != null) {
-            DataProvider.users().saveUser(currentUser, null);
+            DataProvider.users().saveUser(currentUser, callback);
+        } else if (callback != null) {
+            callback.onSuccess(null);
         }
     }
 
     // 로그아웃
     public static void logout() {
         currentUser = null;
+        PromotionRuleManager.invalidateCache();
         DataProvider.users().logout();
     }
 
@@ -89,9 +116,18 @@ public class UserManager {
     // 여기서 행정반 을 나가면 유저 정보가 바뀌니깐 이렇게
     // saveCurrentUser을 부른거요
     public static void leaveUnit() {
-        getCurrentUser().setUnitCode(null);
-        getCurrentUser().setRole(null);
+        if (currentUser == null) return;
+
+        String oldUnitCode = currentUser.getUnitCode();
+        currentUser.setUnitCode(null);
+        currentUser.setRole(null);
+        PromotionRuleManager.invalidateCache();
         saveCurrentUser();
+
+        // Firebase 서버 모드에서는 행정반 인원 수도 서버에서 원자적으로 -1 감소
+        if (oldUnitCode != null && DataProvider.units() instanceof FirebaseUnitRepository) {
+            ((FirebaseUnitRepository) DataProvider.units()).incrementMemberCount(oldUnitCode, -1, null);
+        }
     }
 
     // 행정반을 관리할 수 있는 사람인지 (공지, 부대 일정, 퀘스트 편집, 전파사항 등)

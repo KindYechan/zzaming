@@ -22,28 +22,48 @@ public class PromotionRuleManager {
         return (user == null) ? null : user.getUnitCode();
     }
 
-    private static void loadIfNeeded() {
+    /**
+     * [서버 연동] 서버에서 현재 행정반의 진급 규칙을 비동기로 먼저 불러온 뒤 callback 을 실행해요.
+     * 이미 같은 행정반 규칙을 불러왔다면 즉시 callback.onSuccess(null) 을 호출해요.
+     */
+    public static void ensureLoaded(DataCallback<Void> callback) {
         String unit = currentUnit();
-        if (loaded && Objects.equals(unit, loadedUnit)) return;
+        if (loaded && Objects.equals(unit, loadedUnit)) {
+            if (callback != null) callback.onSuccess(null);
+            return;
+        }
+
         rules.clear();
         DataProvider.promotionRules().loadRules(unit, new DataCallback<Map<String, PromotionRule>>() {
             @Override
             public void onSuccess(Map<String, PromotionRule> result) {
-                rules.putAll(result);
+                rules.clear();
+                if (result != null) {
+                    rules.putAll(result);
+                }
+                loadedUnit = unit;
+                loaded = true;
+                if (callback != null) callback.onSuccess(null);
             }
 
             @Override
             public void onFailure(Exception e) {
-                // 못 읽으면 기본 규칙을 써요
+                loadedUnit = unit;
+                loaded = false;
+                if (callback != null) callback.onFailure(e);
             }
         });
-        loadedUnit = unit;
-        loaded = true;
+    }
+
+    /** 다른 부대로 바뀌거나 로그아웃 시 캐시 초기화 */
+    public static void invalidateCache() {
+        loaded = false;
+        loadedUnit = null;
+        rules.clear();
     }
 
     // 계급의 규칙 가져오기 (없으면 기본 규칙을 만들어 보관)
     public static PromotionRule getRule(String rank) {
-        loadIfNeeded();
         PromotionRule rule = rules.get(rank);
         if (rule == null) {
             rule = makeDefaultRule(rank);
@@ -53,9 +73,11 @@ public class PromotionRuleManager {
     }
 
     public static void saveRule(String rank, PromotionRule rule) {
-        loadIfNeeded();
+        String unit = currentUnit();
         rules.put(rank, rule);
-        DataProvider.promotionRules().saveRule(currentUnit(), rank, rule, null);
+        loadedUnit = unit;
+        loaded = true;
+        DataProvider.promotionRules().saveRule(unit, rank, rule, null);
     }
 
     // 기본 템플릿 (진급 기준 설정의 "기본 템플릿으로 되돌리기"에서도 사용)

@@ -26,7 +26,6 @@ import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.data.DataProvider;
 import com.example.jjamyechan.data.QuestRepository;
 import com.example.jjamyechan.quest.Quest;
-import com.example.jjamyechan.quest.QuestViewModel;
 import com.example.jjamyechan.quest.QuestXp;
 import com.example.jjamyechan.databinding.ActivityAdminRoomBinding;
 import com.example.jjamyechan.databinding.DialogBroadcastBinding;
@@ -105,19 +104,52 @@ public class AdminRoomActivity extends AppCompatActivity {
                     dialogBinding.etBroadcast.setError("전파 사항을 입력해주세요");
                     return;
                 }
+
+
+                String type;
+                String title;
+                String toastMsg;
                 // 식사의 경우
                 if (broadcastType == R.id.rb_type_meal) {
-                    Toast.makeText(this, "대원들에게 식사 알림을 전파하였습니다", Toast.LENGTH_LONG).show();
+                    type = "meal";
+                    title = "[식사] 행정반 전파사항";
+                    toastMsg = "대원들에게 식사 알림을 전파하였습니다";
                 }
                 // 호출의 경우
                 else if (broadcastType == R.id.rb_type_call) {
-                    Toast.makeText(this, "대원들에게 호출 알림을 전파하였습니다", Toast.LENGTH_LONG).show();
+                    type = "call";
+                    title = "[호출] 행정반 전파사항";
+                    toastMsg = "대원들에게 호출 알림을 전파하였습니다";
                 }
                 // 긴급의 경우
                 else {
-                    Toast.makeText(this, "대원들에게 긴급 알림을 전파하였습니다", Toast.LENGTH_LONG).show();
+                    type = "urgent";
+                    title = "[긴급] 행정반 전파사항";
+                    toastMsg = "대원들에게 긴급 알림을 전파하였습니다";
                 }
-                dialog.dismiss();
+
+                //-------------------- 알림 FCM 추가 ------------------------
+                User me = UserManager.getCurrentUser();
+                String unitCode = (me != null) ? me.getUnitCode() : null;
+
+                // 연타(중복 발송) 방지
+                dialogBinding.btnSubmit.setEnabled(false);
+
+                // 알림 보내기(Firestore 이용)
+                PushManager.sendBroadcast(unitCode, type, title, broadcast, new DataCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        Toast.makeText(AdminRoomActivity.this, toastMsg, Toast.LENGTH_LONG).show();
+                        dialog.dismiss();
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        dialogBinding.btnSubmit.setEnabled(true);
+                        String msg = (e != null && e.getMessage() != null) ? e.getMessage() : "알 수 없는 오류";
+                        Toast.makeText(AdminRoomActivity.this, "전파 전송 실패: " + msg, Toast.LENGTH_SHORT).show();
+                    }
+                });
             });
         });
 
@@ -345,10 +377,27 @@ public class AdminRoomActivity extends AppCompatActivity {
     // ───────────── 퀘스트: 요약 카드의 "긴박한 퀘스트" + 퀘스트 카드 ─────────────
 
     private void showRoomQuests() {
-        // 홈 화면과 같은 방법: 퀘스트 화면의 QuestViewModel 을 그대로 써요
-        QuestViewModel questModel = new QuestViewModel();
-        QuestRepository.QuestData data = questModel.getData();
+        User user = UserManager.getCurrentUser();
+        if (user == null) return;
 
+        // [서버 연동] 저장소(Firestore)에서 비동기로 퀘스트를 읽어 온 뒤 그리기
+        DataProvider.quests().loadAll(user.getUnitCode(), user.getEmail(), new DataCallback<QuestRepository.QuestData>() {
+            @Override
+            public void onSuccess(QuestRepository.QuestData loaded) {
+                if (isFinishing() || isDestroyed()) return;
+                QuestRepository.QuestData data = (loaded != null) ? loaded : new QuestRepository.QuestData();
+                bindRoomQuests(data);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                bindRoomQuests(new QuestRepository.QuestData());
+            }
+        });
+    }
+
+    private void bindRoomQuests(QuestRepository.QuestData data) {
         // 아직 완료하지 않은 첫 번째 퀘스트 찾기
         Quest next = null;
         for (Quest quest : data.quests) {

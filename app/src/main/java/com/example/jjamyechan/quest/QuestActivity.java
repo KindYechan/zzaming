@@ -1,14 +1,11 @@
 package com.example.jjamyechan.quest;
 
-import com.example.jjamyechan.R;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.RadioGroup;
-import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResult;
@@ -21,38 +18,32 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.Observer;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.jjamyechan.R;
+import com.example.jjamyechan.User;
+import com.example.jjamyechan.UserManager;
 import com.example.jjamyechan.databinding.ActivityQuestBinding;
-import com.example.jjamyechan.databinding.ItemQuestBinding;
 import com.example.jjamyechan.databinding.ItemQuestBundleBinding;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 public class QuestActivity extends AppCompatActivity {
     boolean canEditQuest = false;   // onCreate 에서 Intent 값으로 정해요
     private List<Quest> quests;
     private List<QuestBundle> questBundles;
     private QuestRank rank;
-
-    //임시 퀘스트 진행 리스트
     private List<QuestProgress> questProgresses;
 
-    //바인딩 및 런처 onCreate 말고 다른 함수에서도 불러올 수 있게 필드에 선언
+    // 바인딩 및 런처 onCreate 말고 다른 함수에서도 불러올 수 있게 필드에 선언
     private ActivityQuestBinding binding;
 
     private ActivityResultLauncher<Intent> launcher;
     private ActivityResultLauncher<Intent> bundleCreateLauncher;
     private ActivityResultLauncher<Intent> bundleEditLauncher;
-
-
+    private ActivityResultLauncher<Intent> xpLauncher;
 
     private QuestViewModel questViewModel;
 
@@ -61,7 +52,7 @@ public class QuestActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
-        //바인딩
+        // 바인딩
         binding = ActivityQuestBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -71,9 +62,15 @@ public class QuestActivity extends AppCompatActivity {
             return insets;
         });
 
-        // 편집 권한은 FeatureNavigator.openQuest 가 Intent로
+        // 뒤로가기 버튼
+        binding.questBack.setOnClickListener(view -> finish());
+
+        // 편집 권한은 FeatureNavigator.openQuest 가 Intent 로 넘겨 줘요
         // 값이 없으면(false) 편집할 수 없는 일반 인원으로 봐요
         canEditQuest = getIntent().getBooleanExtra("canEditQuest", false);
+
+        // 상단 카드 현재 계급 표시를 로그인한 유저에 맞춰 반영
+        bindCurrentUserRankHeading();
 
         // 뷰 모델의 퀘스트, 진행사항, 묶음 가져오기(레퍼런스도 뷰모델꺼 사용)
         questViewModel = new ViewModelProvider(this).get(QuestViewModel.class);
@@ -81,6 +78,27 @@ public class QuestActivity extends AppCompatActivity {
         questBundles = questViewModel.getQuestBundles();
         quests = questViewModel.getQuests();
         questProgresses = questViewModel.getQuestProgresses();
+
+        // 데이터 바뀌었을 경우도 반영 (서버 로드 완료, 생성/수정/삭제, XP 기준 변경)
+        questViewModel.getDataVersion().observe(this, new Observer<Integer>() {
+            @Override
+            public void onChanged(Integer integer) {
+                if (rank != null) {
+                    showBundlesForRank(rank);
+                }
+            }
+        });
+
+        // 오류 메시지 즉각 출력(토스트로)
+        questViewModel.getErrorMessage().observe(this, new Observer<String>() {
+            @Override
+            public void onChanged(String s) {
+                if (s != null) {
+                    Toast.makeText(QuestActivity.this, s, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
         // 체크한 랭크 불러오기
         questViewModel.getSelectedRank().observe(this, new Observer<QuestRank>() {
             @Override
@@ -104,122 +122,40 @@ public class QuestActivity extends AppCompatActivity {
             }
         });
 
-
-
-
-        // 기존 퀘스트 예시 생성
-//        rank = QuestRank.FIRST_CLASS;
-//
-//        //임시 퀘스트 번들 선언
-//        questBundles = new ArrayList<>();
-//        questBundles.add(new QuestBundle("testBundleId001", "취사반 적응 미션", "testDescription", QuestRank.FIRST_CLASS));
-//        questBundles.add(new QuestBundle("testBundleId002", "행정 업무 익히기", "testDescription2", QuestRank.FIRST_CLASS));
-//        questBundles.add(new QuestBundle("testBundleId003", "전입 처음", "testDescription3", QuestRank.PRIVATE));
-//
-//
-//        //퀘스트 묶음 이름, 설명 setText
-//
-//
-//        //임시 퀘스트 리스트 및 만들기
-//        quests = new ArrayList<>();
-//        quests.add(new Quest("testId001", questBundles.get(0).getBundleId(), "취사장 마감 점검", "testDescription", 30, QuestCategory.LIFE));
-//        quests.add(new Quest("testId002", questBundles.get(0).getBundleId(), "취사장 기구 정리", "testDescription", 20, QuestCategory.ADMIN));
-//        quests.add(new Quest("testId003", questBundles.get(0).getBundleId(), "취사장 뒷정리", "testDescription", 50, QuestCategory.DUTY));
-//        quests.add(new Quest("testId004", questBundles.get(0).getBundleId(), "취사장 뒷정리2", "testDescription", 50, QuestCategory.OTHER));
-//
-//        quests.add(new Quest("testId005", questBundles.get(1).getBundleId(), "취사장 마감 점검22", "testDescription22", 22, QuestCategory.LIFE));
-//        quests.add(new Quest("testId006", questBundles.get(1).getBundleId(), "취사장 기구 정리22", "testDescription22", 20, QuestCategory.ADMIN));
-//
-//        quests.add(new Quest("testId007", questBundles.get(2).getBundleId(), "관물대 정리", "testDescription3", 30, QuestCategory.LIFE));
-//        quests.add(new Quest("testId008", questBundles.get(2).getBundleId(), "침대 정리", "testDescription3", 30, QuestCategory.DUTY));
-//        quests.add(new Quest("testId009", questBundles.get(2).getBundleId(), "책상 정리", "testDescription3", 30, QuestCategory.ADMIN));
-//
-//
-//
-//        //임시 퀘스트 진행 리스트
-//        questProgresses = new ArrayList<>();
-//        for(int i = 0; i < quests.size(); i++) {
-//            questProgresses.add(new QuestProgress(quests.get(i).getQuestId()));
-//        }
-
-        // 퀘스트 완료/총개수 텍스트 업데이트
-
-
-        //기존 묶음 1개 퀘스트 어뎁터
-//        QuestAdapter questAdapter = new QuestAdapter(quests, questProgresses, () -> {
-//            // 퀘스트 체크 건들이면 할일
-//                updateQuestCount();
-//            }
-//            ,(quest) -> {
-//            // 퀘스트 제목, >기호 클릭하면 할일
-//                clickQuest(quest);
-//            });
-        // 리사이클러 뷰 레이아웃 메니저, 어뎁터 설정(뷰 홀더는 어뎁터쪽 클래스에 같이 선언)
-//        binding.questRowRecycler.setLayoutManager(new LinearLayoutManager(this));
-//        binding.questRowRecycler.setAdapter(questAdapter);
-
         // 퀘스트 편집, 생성 액티비티 런처 등록
         launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
             @Override
             public void onActivityResult(ActivityResult o) {
                 Log.d("LEE", "onActivityResult() to launcher");
 
-                if(o.getResultCode() == RESULT_OK && o.getData() != null) {
+                if (o.getResultCode() == RESULT_OK && o.getData() != null) {
                     String categoryName = o.getData().getStringExtra("questCategory");
                     QuestCategory category = (categoryName != null) ? QuestCategory.valueOf(categoryName) : null;
                     String title = o.getData().getStringExtra("questTitle");
                     String description = o.getData().getStringExtra("questDescription");
                     int rewardXp = o.getData().getIntExtra("questXp", 0);
 
-                    if(o.getData().getBooleanExtra("isCreateMode", false)) {
+                    if (o.getData().getBooleanExtra("isCreateMode", false)) {
                         String bundleId = o.getData().getStringExtra("bundleId");
-                        String newQuestId = UUID.randomUUID().toString();
-                        Quest newQuest = new Quest(newQuestId, bundleId, title, description, rewardXp, category);
-                        QuestProgress newQuestProgress = new QuestProgress(newQuestId);
-
-                        quests.add(newQuest);
-                        questProgresses.add(newQuestProgress);
+                        questViewModel.createQuest(bundleId, title, description, rewardXp, category);
+                    } else {
+                        questViewModel.updateQuest(o.getData().getStringExtra("questId"), title, description, rewardXp, category);
                     }
-                    else {
-                        Quest selectedQuest = null;
-                        for(Quest quest : quests) {
-                            if (quest.getQuestId().equals(o.getData().getStringExtra("questId"))) {
-                                selectedQuest = quest;
-                                break;
-                            }
-                        }
-                        if (selectedQuest != null) {
-                            if (category != null)
-                                selectedQuest.setCategory(category);
-                            if (title != null)
-                                selectedQuest.setTitle(title);
-                            if (description != null)
-                                selectedQuest.setDescription(description);
-                            if (rewardXp > 0)
-                                selectedQuest.setRewardXp(rewardXp);
-                        }
-                    }
-                    showBundlesForRank(rank);
                 }
             }
         });
 
-        // 몪음 추가 버튼 누를시 런처 등록
+        // 묶음 추가 버튼 누를시 런처 등록
         bundleCreateLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
             @Override
             public void onActivityResult(ActivityResult o) {
                 Intent data = o.getData();
-                if(o.getResultCode() == RESULT_OK && data != null) {
-                    String newBundleId = UUID.randomUUID().toString();
+                if (o.getResultCode() == RESULT_OK && data != null) {
                     String newBundleName = data.getStringExtra("bundleName");
                     String newBundleDescription = data.getStringExtra("bundleDescription");
                     QuestRank newBundleRank = QuestRank.valueOf(data.getStringExtra("rank"));
 
-                    QuestBundle newQuestBundle = new QuestBundle(newBundleId, newBundleName, newBundleDescription, newBundleRank);
-
-                    questBundles.add(newQuestBundle);
-
-                    showBundlesForRank(rank);
+                    questViewModel.createBundle(newBundleName, newBundleDescription, newBundleRank);
                 }
             }
         });
@@ -229,47 +165,50 @@ public class QuestActivity extends AppCompatActivity {
             @Override
             public void onActivityResult(ActivityResult o) {
                 Intent data = o.getData();
-                if((o.getResultCode() == RESULT_OK) && (data != null)) {
+                if ((o.getResultCode() == RESULT_OK) && (data != null)) {
                     String changedBundleName = data.getStringExtra("bundleName");
                     String changedBundleId = data.getStringExtra("bundleId");
                     String changedBundleDescription = data.getStringExtra("bundleDescription");
 
                     QuestBundle selectedQuestBundle = null;
-                    for(QuestBundle bundle : questBundles) {
-                        if(bundle.getBundleId().equals(changedBundleId)) {
+                    for (QuestBundle bundle : questBundles) {
+                        if (bundle.getBundleId().equals(changedBundleId)) {
                             selectedQuestBundle = bundle;
                             break;
                         }
                     }
 
-
-
-                    if(selectedQuestBundle != null) {
+                    if (selectedQuestBundle != null) {
                         // 만약 번들 지우라는 값이 true라면 번들 및 퀘스트 삭제
                         if (data.getBooleanExtra("deleteBundle", false)) {
-                            deleteQuestBundle(selectedQuestBundle);
-                            showBundlesForRank(rank);
+                            questViewModel.deleteBundle(changedBundleId);
                             return;
                         }
-
-                        if (changedBundleName != null)
-                            selectedQuestBundle.setName(changedBundleName);
-                        if (changedBundleDescription != null)
-                            selectedQuestBundle.setDescription(changedBundleDescription);
-
                         ArrayList<String> deletedQuestIds = data.getStringArrayListExtra("deletedQuestIds");
-                        if (deletedQuestIds != null && !deletedQuestIds.isEmpty()) {
-                            removeQuestsFromBundle(selectedQuestBundle.getBundleId(), deletedQuestIds);
-                        }
-
                         ArrayList<String> orderedQuestIds = data.getStringArrayListExtra("orderedQuestIds");
 
-                        if (orderedQuestIds != null) {
-                            applyQuestOrder(selectedQuestBundle.getBundleId(), orderedQuestIds);
-                        }
+                        questViewModel.updateBundle(changedBundleId, changedBundleName, changedBundleDescription, deletedQuestIds, orderedQuestIds);
                     }
-                    showBundlesForRank(rank);
                 }
+            }
+        });
+
+        // XP 상세 / 레벨업 기준 설정 런처 등록
+        xpLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), new ActivityResultCallback<ActivityResult>() {
+            @Override
+            public void onActivityResult(ActivityResult o) {
+                Intent data = o.getData();
+                if (o.getResultCode() != RESULT_OK || data == null) {
+                    return;
+                }
+
+                ArrayList<Integer> changed = data.getIntegerArrayListExtra("levelRequirements");
+                if (changed == null || changed.isEmpty()) {
+                    return;
+                }
+
+                questViewModel.setLevelRequirements(changed);
+                updateXpCard();
             }
         });
 
@@ -277,7 +216,6 @@ public class QuestActivity extends AppCompatActivity {
         binding.questRankTabs.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(@NonNull RadioGroup radioGroup, int checkedId) {
-                // 계급 바꾸면 뷰모델에 값을 대입해서 바뀐 사실 알리기
                 if (checkedId == R.id.quest_rank_tab_private) {
                     questViewModel.setSelectedRank(QuestRank.PRIVATE);
                 } else if (checkedId == R.id.quest_rank_tab_first_class) {
@@ -287,13 +225,11 @@ public class QuestActivity extends AppCompatActivity {
                 } else if (checkedId == R.id.quest_rank_tab_sergeant) {
                     questViewModel.setSelectedRank(QuestRank.SERGEANT);
                 }
-
             }
         });
 
         // 편집 권한에 따라 보이는 요소들 처리
-        if(canEditQuest) {
-            // 퀘스트 묶음 추가 버튼 리스너
+        if (canEditQuest) {
             binding.questBundleAdd.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -302,30 +238,41 @@ public class QuestActivity extends AppCompatActivity {
                     );
                 }
             });
-        }
-        else {
+        } else {
             binding.questBundleAdd.setVisibility(View.GONE);
         }
 
+        // XP 텍스트 리스너 (XP 상세 내용 액티비티 접근)
+        binding.questXpSettings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent xpIntent = new Intent(QuestActivity.this, QuestXpDetailActivity.class)
+                        .putExtra("totalXp", questViewModel.getCompletedQuestXp())
+                        .putExtra("totalQuestRewardXp", questViewModel.getTotalQuestRewardXp())
+                        .putIntegerArrayListExtra("levelRequirements", questViewModel.getLevelRequirements())
+                        .putExtra("canEditQuest", canEditQuest);
+                xpLauncher.launch(xpIntent);
+            }
+        });
     }
 
-//    기존 리사이클러 뷰 적용 전 테스트 함수
-//    private void bindQuest(ItemQuestBinding row, Quest quest, QuestProgress questProgress) {
-//        TextView questTitle = row.questItemTitle;
-//        questTitle.setText(quest.getTitle());
-//
-//        TextView questDescription = row.questItemDetails;
-//        questDescription.setText(getString(R.string.quest_item_reward_format, quest.getDescription(), quest.getRewardXp()));
-//
-//
-//        row.questItemCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-//            @Override
-//            public void onCheckedChanged(@NonNull CompoundButton compoundButton, boolean isChecked) {
-//                questProgress.setCompleted(isChecked);
-//                updateQuestCount();
-//            }
-//        });
-//    }
+    private void bindCurrentUserRankHeading() {
+        User currentUser = UserManager.getCurrentUser();
+        if (currentUser == null) return;
+
+        QuestRank userRank = QuestXp.toQuestRank(currentUser.getRank());
+        if (userRank == QuestRank.PRIVATE) {
+            binding.questCurrentRank.setText(R.string.quest_current_rank_private);
+        } else if (userRank == QuestRank.FIRST_CLASS) {
+            binding.questCurrentRank.setText(R.string.quest_current_rank_first_class);
+        } else if (userRank == QuestRank.CORPORAL) {
+            binding.questCurrentRank.setText(R.string.quest_current_rank_corporal);
+        } else if (userRank == QuestRank.SERGEANT) {
+            binding.questCurrentRank.setText(R.string.quest_current_rank_sergeant);
+        } else {
+            binding.questCurrentRank.setText(User.rankToKorean(currentUser.getRank()));
+        }
+    }
 
     private void updateQuestCount(ItemQuestBundleBinding card, List<QuestProgress> questProgresses) {
         int totalQuestCount = questProgresses.size();
@@ -335,7 +282,7 @@ public class QuestActivity extends AppCompatActivity {
 
     // 클릭시 할 일, 퀘스트를 받아서 인텐트 객체를 만든다음 extra값에 퀘스트 정보를 넣음
     private void clickQuest(Quest quest) {
-        if(this.canEditQuest) {
+        if (this.canEditQuest) {
             launcher.launch(new Intent(QuestActivity.this, QuestEditorActivity.class)
                     .putExtra("questId", quest.getQuestId())
                     .putExtra("questCategory", quest.getCategory().name())
@@ -353,30 +300,30 @@ public class QuestActivity extends AppCompatActivity {
     }
 
     private void showBundlesForRank(QuestRank rank) {
-        if(rank == QuestRank.PRIVATE) {
+        if (rank == QuestRank.PRIVATE) {
             binding.questRankHeading.setText(getString(R.string.quest_rank_heading_private));
-        } else if(rank == QuestRank.FIRST_CLASS) {
+        } else if (rank == QuestRank.FIRST_CLASS) {
             binding.questRankHeading.setText(getString(R.string.quest_rank_heading_first_class));
-        } else if(rank == QuestRank.CORPORAL) {
+        } else if (rank == QuestRank.CORPORAL) {
             binding.questRankHeading.setText(getString(R.string.quest_rank_heading_corporal));
-        } else if(rank == QuestRank.SERGEANT) {
+        } else if (rank == QuestRank.SERGEANT) {
             binding.questRankHeading.setText(getString(R.string.quest_rank_heading_sergeant));
         }
 
         List<QuestProgress> rankProgresses = new ArrayList<>();
 
-
         binding.questBundleContainer.removeAllViews();
-        for(QuestBundle bundle : questBundles) {
-            if(bundle.getRank() != rank)
+        for (QuestBundle bundle : questBundles) {
+            if (bundle.getRank() != rank) {
                 continue;
+            }
 
             ItemQuestBundleBinding card = ItemQuestBundleBinding.inflate(getLayoutInflater(), binding.questBundleContainer, false);
 
             card.questBundleName.setText(bundle.getName());
-            if(bundle.getDescription().isEmpty())
+            if (bundle.getDescription() == null || bundle.getDescription().isEmpty()) {
                 card.questBundleDescription.setVisibility(View.GONE);
-            else {
+            } else {
                 card.questBundleDescription.setVisibility(View.VISIBLE);
                 card.questBundleDescription.setText(bundle.getDescription());
             }
@@ -403,9 +350,10 @@ public class QuestActivity extends AppCompatActivity {
             QuestAdapter adapter = new QuestAdapter(
                     bundleQuests,
                     bundleProgresses,
-                    () -> {
+                    (progress) -> {
+                        questViewModel.saveProgress(progress);
                         updateQuestCount(card, bundleProgresses);
-                        binding.questRankProgress.setText(getString(R.string.quest_rank_progress_format, countCompleted(rankProgresses),rankProgresses.size()));
+                        binding.questRankProgress.setText(getString(R.string.quest_rank_progress_format, countCompleted(rankProgresses), rankProgresses.size()));
                         updateXpCard();
                     },
                     quest -> clickQuest(quest)
@@ -418,7 +366,6 @@ public class QuestActivity extends AppCompatActivity {
             binding.questBundleContainer.addView(card.getRoot());
 
             if (this.canEditQuest) {
-                // 퀘스트 추가 버튼 보이게 설정, 리스너 등록
                 card.questAddToBundle.setVisibility(View.VISIBLE);
                 card.questAddToBundle.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -431,7 +378,6 @@ public class QuestActivity extends AppCompatActivity {
                     }
                 });
 
-                // 묶음 편집 보이게 설정, 리스너 등록
                 card.questBundleEdit.setVisibility(View.VISIBLE);
                 card.questBundleEdit.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -462,97 +408,38 @@ public class QuestActivity extends AppCompatActivity {
                 card.questAddToBundle.setVisibility(View.GONE);
                 card.questBundleEdit.setVisibility(View.GONE);
             }
-
         }
 
         updateXpCard();
-        binding.questRankProgress.setText(getString(R.string.quest_rank_progress_format, countCompleted(rankProgresses),rankProgresses.size()));
+        binding.questRankProgress.setText(getString(R.string.quest_rank_progress_format, countCompleted(rankProgresses), rankProgresses.size()));
     }
 
-    // 퀘스트 진행 리스트에서 완료한 개수 새기
+    // 퀘스트 진행 리스트에서 완료한 개수 세기
     private int countCompleted(List<QuestProgress> progresses) {
         int count = 0;
-        for(QuestProgress progress : progresses)
-            if (progress.isCompleted())
+        for (QuestProgress progress : progresses) {
+            if (progress.isCompleted()) {
                 count++;
+            }
+        }
         return count;
-    }
-
-    // 아이디에 해당하는 퀘스트 지우기
-    private void removeQuestsFromBundle(String bundleId, List<String> deletedQuestIds) {
-        // 왜 뒤에서 부터 도냐? 앞에서 부터 돌면 리스트 내에서 하나 지우면 순서가 앞으로 당겨져서 혼동
-        for (int i = quests.size() - 1; i >= 0; i--) {
-            Quest quest = quests.get(i);
-            String questId = quest.getQuestId();
-
-            // 아이디 같은 퀘스트 발견시.(묶음 아이디가 같아야하고, 지우는 퀘스트 아이디 목록에 퀘스트 아이디가 있을경우)
-            if (bundleId.equals(quest.getBundleId()) && deletedQuestIds.contains(questId)) {
-                // 퀘스트 지우고, 퀘스트 진행사항(퀘스트 아이디와 같은 진행사항) 지우기
-                quests.remove(i);
-                questProgresses.removeIf(progress -> questId.equals(progress.getQuestId()));
-            }
-        }
-    }
-
-    // 퀘스트 순서 변경 반영 메서드
-    private void applyQuestOrder(String bundleId, List<String> orderedQuestIds) {
-        List<Integer> positions = new ArrayList<>();
-        Map<String, Quest> questsById = new HashMap<>();
-
-        // 이 묶음이 차지한 자리와 기존 Quest 객체를 찾음
-        for (int i = 0; i < quests.size(); i++) {
-            Quest quest = quests.get(i);
-
-            if (bundleId.equals(quest.getBundleId())) {
-                positions.add(i);
-                questsById.put(quest.getQuestId(), quest);
-            }
-        }
-
-        // 저장된 ID가 현재 묶음의 남은 퀘스트와 정확히 일치하는지 확인
-        if (orderedQuestIds.size() != positions.size() || !questsById.keySet().equals(new HashSet<>(orderedQuestIds))) {
-            return;
-        }
-
-
-        // 이 묶음의 자리만 새 순서대로 채움
-        for (int i = 0; i < positions.size(); i++) {
-            Quest quest = questsById.get(orderedQuestIds.get(i));
-            quests.set(positions.get(i), quest);
-        }
-    }
-
-    // 묶음 내 퀘스트 전체 및 묶음 삭제 메서드
-    private void deleteQuestBundle(QuestBundle bundle) {
-        String bundleId = bundle.getBundleId();
-        List<String> questIds = new ArrayList<>();
-
-        for (Quest quest : quests) {
-            if (bundleId.equals(quest.getBundleId())) {
-                questIds.add(quest.getQuestId());
-            }
-        }
-
-        removeQuestsFromBundle(bundleId, questIds);
-        questBundles.remove(bundle);
-    }
-
-    // 화면을 벗어날 때(뒤로 가기, 다른 화면으로 이동, 홈 버튼) 바뀐 퀘스트를 저장
-    @Override
-    protected void onPause() {
-        super.onPause();
-        questViewModel.save();
     }
 
     // 상단 xp 및 레벨 카드 업데이트 showBundlesForRank 맨 마지막에, checkedClickListener 마지막부분에 쓰임
     private void updateXpCard() {
-        // 계산식은 QuestXp 로 옮겼어요 (홈·행정반 화면과 같은 값을 보여 주려고)
-        long totalXp = QuestXp.getTotalXp(questViewModel.getCompletedQuestXp());
-        long level = QuestXp.getLevel(totalXp);
-        long currentXp = QuestXp.getXpInLevel(totalXp);
-        binding.questXpSettings.setText(getString(R.string.quest_xp_current_xp_format, currentXp, (int) QuestXp.XP_PER_LEVEL));
-        binding.questLevel.setText(getString(R.string.quest_xp_current_level_format, level));
-        binding.questXpProgress.setMax((int) QuestXp.XP_PER_LEVEL);
-        binding.questXpProgress.setProgressCompat((int)currentXp, true);
+        QuestXp.XpState xpState = QuestXp.calculate(
+                questViewModel.getCompletedQuestXp(),
+                questViewModel.getLevelRequirements()
+        );
+
+        if (xpState.isMaxLevel) {
+            binding.questLevel.setText(R.string.quest_xp_detail_max_level);
+        } else {
+            binding.questLevel.setText(getString(R.string.quest_xp_current_level_format, xpState.level));
+        }
+
+        binding.questXpSettings.setText(getString(R.string.quest_xp_current_xp_format, xpState.currentXp, xpState.nextLevelXp));
+        binding.questXpProgress.setMax(xpState.nextLevelXp);
+        binding.questXpProgress.setProgressCompat((int) Math.min(xpState.currentXp, xpState.nextLevelXp), true);
     }
 }
