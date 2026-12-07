@@ -21,7 +21,7 @@ public class QuestViewModel extends ViewModel{
     private MutableLiveData<QuestRank> selectedRank = new MutableLiveData<>(QuestRank.FIRST_CLASS);
 
 
-    // [병합 시 추가] 저장소(나중에는 서버)에서 퀘스트를 읽어 와요. 저장된 게 없으면 아래 예시 데이터로 시작해요.
+    // 저장소(나중에는 서버)에서 퀘스트를 읽어 와요. 저장된 게 없으면 아래 예시 데이터로 시작해요.
     public QuestViewModel() {
         DataProvider.quests().load(unitCode(), userEmail(), new DataCallback<QuestRepository.QuestData>() {
             @Override
@@ -48,7 +48,7 @@ public class QuestViewModel extends ViewModel{
         });
     }
 
-    // [추가] 홈·행정반 화면에서 쓰려고 목록 세 개를 한 묶음으로 돌려줘요.
+    // 홈·행정반 화면에서 쓰려고 목록 세 개를 한 묶음으로 돌려줘요.
     // 복사본이 아니라 같은 목록이라서, 여기서 완료 표시를 바꾸고 save() 를 부르면 그대로 저장돼요.
     public QuestRepository.QuestData getData() {
         QuestRepository.QuestData data = new QuestRepository.QuestData();

@@ -537,7 +537,7 @@ public class QuestActivity extends AppCompatActivity {
         questBundles.remove(bundle);
     }
 
-    // [병합 시 추가] 화면을 벗어날 때(뒤로 가기, 다른 화면으로 이동, 홈 버튼) 바뀐 퀘스트를 저장
+    // 화면을 벗어날 때(뒤로 가기, 다른 화면으로 이동, 홈 버튼) 바뀐 퀘스트를 저장
     @Override
     protected void onPause() {
         super.onPause();
@@ -546,7 +546,7 @@ public class QuestActivity extends AppCompatActivity {
 
     // 상단 xp 및 레벨 카드 업데이트 showBundlesForRank 맨 마지막에, checkedClickListener 마지막부분에 쓰임
     private void updateXpCard() {
-        // [추가] 계산식은 QuestXp 로 옮겼어요 (홈·행정반 화면과 같은 값을 보여 주려고)
+        // 계산식은 QuestXp 로 옮겼어요 (홈·행정반 화면과 같은 값을 보여 주려고)
         long totalXp = QuestXp.getTotalXp(questViewModel.getCompletedQuestXp());
         long level = QuestXp.getLevel(totalXp);
         long currentXp = QuestXp.getXpInLevel(totalXp);

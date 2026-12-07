@@ -11,7 +11,7 @@ import com.example.jjamyechan.quest.QuestActivity;
 import java.time.LocalDate;
 
 /**
- * [병합 시 추가] 팀원들이 만든 화면(캘린더, 게시판, 퀘스트)으로 가는 길을 한 곳에 모았어요.
+ * 팀원들이 만든 화면(캘린더, 게시판, 퀘스트)으로 가는 길을 한 곳에 모았어요.
  * 홈 화면과 행정반 화면 여러 곳에서 똑같이 쓰기 때문이에요.
  * 팀원 화면이 원래 Intent 로 받던 값(memberType, 복무 기간)을 로그인한 유저 정보로 채워 줘요.
  */

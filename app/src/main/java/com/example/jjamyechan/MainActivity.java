@@ -105,7 +105,7 @@ public class MainActivity extends AppCompatActivity {
         hideDisabledCards();
     }
 
-    // [추가] 행정반에서 끈 기능(캘린더, 퀘스트)은 홈 카드도 숨겨요
+    // 행정반에서 끈 기능(캘린더, 퀘스트)은 홈 카드도 숨겨요
     // 행정반 정보는 저장소(나중에는 서버)에서 오니까, 숨기기도 onSuccess 안에서 해요
     private void hideDisabledCards() {
         User user = UserManager.getCurrentUser();

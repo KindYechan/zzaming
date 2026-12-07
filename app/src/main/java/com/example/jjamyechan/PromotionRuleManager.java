@@ -16,7 +16,7 @@ public class PromotionRuleManager {
     private static String loadedUnit = null;
     private static boolean loaded = false;
 
-    // [병합 시 추가] 규칙은 행정반마다 저장소(나중에는 서버)에 저장돼요
+    // 규칙은 행정반마다 저장소(나중에는 서버)에 저장돼요
     private static String currentUnit() {
         User user = UserManager.getCurrentUser();
         return (user == null) ? null : user.getUnitCode();

@@ -146,11 +146,11 @@ public class AdminEntryActivity extends AppCompatActivity {
                     String editPermission = sheetBinding2.spEditPermission.getSelectedItem().toString();
                     boolean activityLog = sheetBinding2.swActivityLog.isChecked();
 
-                    // [병합 시 추가] 행정반을 저장소(나중에는 서버)에 만들고, 만든 사람을 관리자로 가입시켜요
+                    // 행정반을 저장소(나중에는 서버)에 만들고, 만든 사람을 관리자로 가입시켜요
                     User me = UserManager.getCurrentUser();
                     AdminRoon unit = new AdminRoon(unitName, unitNickname, unitType, unitDesc, editPermission, me.getEmail(),
                             features[0], features[1], features[2], features[3], features[4], features[5]);
-                    unit.setActivityLog(activityLog);   // [추가] 예전에는 저장하지 않던 값
+                    unit.setActivityLog(activityLog);   // 예전에는 저장하지 않던 값
                     DataProvider.units().createUnit(unit, new DataCallback<AdminRoon>() {
                         @Override
                         public void onSuccess(AdminRoon created) {

@@ -45,15 +45,15 @@ import java.util.List;
 import java.util.Locale;
 
 // 실제 행정반 화면입니다. 각 기능들을 사용할 지 여부에 따라 화면 구성이 달라집니다.
-// [완료] 사용 기능 켜고 끄기 → ≡ 메뉴의 "편집" (showEditSheet)
+// 사용 기능 켜고 끄기 → ≡ 메뉴의 "편집" (showEditSheet)
 // Todo: 행정반 전파사항 노티피케이션
 
 public class AdminRoomActivity extends AppCompatActivity {
     private ActivityAdminRoomBinding binding;
 
-    // [추가] 저장소에서 읽어 온 내 행정반 (편집할 때 이 값을 고쳐서 다시 저장해요)
+    // 저장소에서 읽어 온 내 행정반 (편집할 때 이 값을 고쳐서 다시 저장해요)
     private AdminRoon currentUnit;
-    // [추가] 기능 사용 여부 (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
+    // 기능 사용 여부 (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
     // 메뉴를 열 때 꺼진 기능을 숨기려고 기억해 둬요. 읽어 오기 전에는 전부 켜짐
     private boolean[] features = {true, true, true, true, true, true};
 
@@ -143,7 +143,7 @@ public class AdminRoomActivity extends AppCompatActivity {
             popup.setElevation(16);
             popup.showAsDropDown(binding.btnRoomMenu);
 
-            // [추가] 편집, 로그는 관리자 메뉴라서 대원에게는 안 보여요
+            // 편집, 로그는 관리자 메뉴라서 대원에게는 안 보여요
             if (UserManager.canManageUnit()) {
                 menuBinding.menuItemEdit.setVisibility(View.VISIBLE);
                 menuBinding.menuItemLog.setVisibility(View.VISIBLE);
@@ -152,7 +152,7 @@ public class AdminRoomActivity extends AppCompatActivity {
                 menuBinding.menuItemLog.setVisibility(View.GONE);
             }
 
-            // [추가] 행정반에서 끈 기능은 메뉴에서도 숨겨요
+            // 행정반에서 끈 기능은 메뉴에서도 숨겨요
             // 순서: features = (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
             menuBinding.menuItemCalendar.setVisibility(features[0] ? View.VISIBLE : View.GONE);
             menuBinding.menuItemQuest.setVisibility(features[1] ? View.VISIBLE : View.GONE);
@@ -160,7 +160,7 @@ public class AdminRoomActivity extends AppCompatActivity {
             menuBinding.menuItemBoard.setVisibility(features[3] ? View.VISIBLE : View.GONE);
             menuBinding.menuItemLetter.setVisibility(features[5] ? View.VISIBLE : View.GONE);
 
-            // [추가] 편집: 행정반 정보와 사용할 기능을 다시 고르기
+            // 편집: 행정반 정보와 사용할 기능을 다시 고르기
             menuBinding.menuItemEdit.setOnClickListener(view2 -> {
                 popup.dismiss();
                 showEditSheet();
@@ -242,7 +242,7 @@ public class AdminRoomActivity extends AppCompatActivity {
         DataProvider.units().getUnit(user.getUnitCode(), new DataCallback<AdminRoon>() {
             @Override
             public void onSuccess(AdminRoon unit) {
-                currentUnit = unit;   // [추가] 편집할 때 쓰려고 기억
+                currentUnit = unit;   // 편집할 때 쓰려고 기억
 
                 // 닉네임이 있으면 닉네임, 없으면 부대 이름
                 String name = unit.getNickname();
@@ -266,7 +266,7 @@ public class AdminRoomActivity extends AppCompatActivity {
         if (feature == null) {
             feature = new boolean[]{true, true, true, true, true, true};
         }
-        features = feature;   // [추가] 메뉴를 열 때 쓰려고 기억
+        features = feature;   // 메뉴를 열 때 쓰려고 기억
         binding.tvRoomTitle.setText(getString(R.string.unit_name, unitName));
         binding.tvParticipants.setText(getString(R.string.room_participants_format, memberCount));
         binding.btnUnreadNotice.setVisibility(feature[3] ? View.VISIBLE : View.GONE);
@@ -289,7 +289,7 @@ public class AdminRoomActivity extends AppCompatActivity {
     // 머리의 작은 글자: "제3보병사단 · 부대 코드 A7K2QX"
     // 누르면 코드가 복사돼서, 대원들에게 메신저로 바로 보낼 수 있어요
     private void showUnitCode(AdminRoon unit) {
-        // [변경] 끝에 내 역할도 붙여요: "제3보병사단 · 부대 코드 A7K2QX · 관리자"
+        // 끝에 내 역할도 붙여요: "제3보병사단 · 부대 코드 A7K2QX · 관리자"
         String myRole;
         if (UserManager.canManageUnit()) {
             myRole = getString(R.string.role_manager);
@@ -433,7 +433,7 @@ public class AdminRoomActivity extends AppCompatActivity {
         binding.tvPromotionSub.setText(getString(R.string.room_promotion_sub_format, User.rankToKorean(next), days));
     }
 
-    // ───────────── [추가] 행정반 편집 (≡ 메뉴 → 편집) ─────────────
+    // ───────────── 행정반 편집 (≡ 메뉴 → 편집) ─────────────
 
     // 행정반을 만들 때 쓴 바텀시트 두 장(AdminEntryActivity)을 그대로 다시 써요.
     // 다른 점은 딱 두 가지:

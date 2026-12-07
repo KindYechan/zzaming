@@ -54,7 +54,7 @@
     <string name="quest2_xp">+120 XP</string>
 
 
-    <!-- [추가] 실제 데이터로 채울 때 쓰는 글자 -->
+    <!-- 실제 데이터로 채울 때 쓰는 글자 -->
     <string name="home_schedule_empty_title">오늘은 일정이 없어요</string>
     <string name="home_schedule_empty_desc">캘린더에서 일정을 추가해 보세요</string>
     <string name="home_schedule_all_day">종일</string>
