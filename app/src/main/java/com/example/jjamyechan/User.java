@@ -145,7 +145,8 @@ public class User {
     // 복무율 progress
     public double getServiceProgress() {
         double allDay = ChronoUnit.DAYS.between(LocalDate.parse(enlistmentDate), LocalDate.parse(dischargeDate));
-        return Math.floor((1 - getLeftDays() / allDay) * 1000) / 10;
+        double progress = Math.floor((1 - getLeftDays() / allDay) * 1000) / 10;
+        return (progress < 0) ? 0 : progress;
     }
 
     // 총 적금
