@@ -267,7 +267,7 @@ public class AdminRoomActivity extends AppCompatActivity {
 
         // 가입 정보가 없으면 (예전 방식) Intent 로 받은 값으로 그리기
         if (user.getUnitCode() == null) {
-            applyUnit(getIntent().getStringExtra("unit_name"), getIntent().getBooleanArrayExtra("feature"), 0);
+            applyUnit(getIntent().getStringExtra("unit_name"), getIntent().getBooleanArrayExtra("feature"));
             return;
         }
 
@@ -281,26 +281,25 @@ public class AdminRoomActivity extends AppCompatActivity {
                 if (name == null || name.isEmpty()) {
                     name = unit.getUnitName();
                 }
-                applyUnit(name, unit.getFeatures(), unit.getMemberCount());
+                applyUnit(name, unit.getFeatures());
                 showUnitCode(unit);
             }
 
             @Override
             public void onFailure(Exception e) {
-                applyUnit(getIntent().getStringExtra("unit_name"), getIntent().getBooleanArrayExtra("feature"), 0);
+                applyUnit(getIntent().getStringExtra("unit_name"), getIntent().getBooleanArrayExtra("feature"));
             }
         });
     }
 
-    // 제목, 인원 수, 카드 보이기/숨기기
+    // 제목, 카드 보이기/숨기기
     // feature 순서: (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
-    private void applyUnit(String unitName, boolean[] feature, int memberCount) {
+    private void applyUnit(String unitName, boolean[] feature) {
         if (feature == null) {
             feature = new boolean[]{true, true, true, true, true, true};
         }
         features = feature;   // 메뉴를 열 때 쓰려고 기억
         binding.tvRoomTitle.setText(getString(R.string.unit_name, unitName));
-        binding.tvParticipants.setText(getString(R.string.room_participants_format, memberCount));
         binding.btnUnreadNotice.setVisibility(feature[3] ? View.VISIBLE : View.GONE);
         binding.btnUrgentQuest.setVisibility(feature[1] ? View.VISIBLE : View.GONE);
 
@@ -398,6 +397,19 @@ public class AdminRoomActivity extends AppCompatActivity {
     }
 
     private void bindRoomQuests(QuestRepository.QuestData data) {
+        // 경험치 줄 (layout_xp_preview.xml) — 홈 화면(MainActivity.bindQuestCard)과 같은 계산
+        // 아래 "남은 퀘스트가 없으면 return" 보다 먼저 그려야, 퀘스트를 다 끝낸 사람도 내 경험치가 보여요
+        User user = UserManager.getCurrentUser();
+        if (user != null) {
+            long completedXp = QuestXp.getCompletedXp(data);
+            QuestXp.XpState xpState = QuestXp.calculate(completedXp, data.levelRequirements);
+            binding.xpPerview.tvLevel.setText(String.valueOf(xpState.level));
+            binding.xpPerview.tvXpName.setText(getString(R.string.xp_name_format, user.getName(), User.rankToKorean(user.getRank())));
+            binding.xpPerview.tvXpValue.setText(getString(R.string.xp_value_format, xpState.currentXp, (long) xpState.nextLevelXp));
+            binding.xpPerview.progressXp.setMax(xpState.nextLevelXp);
+            binding.xpPerview.progressXp.setProgress((int) Math.min(xpState.currentXp, xpState.nextLevelXp));
+        }
+
         // 아직 완료하지 않은 첫 번째 퀘스트 찾기
         Quest next = null;
         for (Quest quest : data.quests) {

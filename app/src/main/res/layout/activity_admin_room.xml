@@ -413,45 +413,6 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-
-                <!-- 참여 인원 [진행 바] 17 / 25 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="11dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        style="@style/JjamText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/room_participants"
-                        android:textColor="@color/completion_text"
-                        android:textSize="@dimen/text_tiny" />
-
-                    <ProgressBar
-                        android:id="@+id/progress_participants"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="0dp"
-                        android:layout_height="5dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:max="25"
-                        android:progress="17"
-                        android:progressDrawable="@drawable/progress_completion" />
-
-                    <TextView
-                        android:id="@+id/tv_participants"
-                        style="@style/JjamText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/room_participants_sample"
-                        android:textColor="@color/completion_value"
-                        android:textSize="@dimen/text_tiny"
-                        android:textStyle="bold" />
-                </LinearLayout>
             </LinearLayout>
 
             <!-- ───────── 캘린더 카드 ───────── -->

@@ -44,10 +44,6 @@
     <color name="broadcast_sub">#FF71886F</color>
     <color name="reward_text">#FF416449</color>
     <color name="reward_bg">#FFE1EBDC</color>
-    <color name="completion_text">#FF7B887F</color>
-    <color name="completion_track">#FFE8ECE6</color>
-    <color name="completion_fill">#FF759077</color>
-    <color name="completion_value">#FF48614F</color>
     <color name="mini_week_active">#FF3B624C</color>
     <color name="mini_week_sub">#FFDBE5DB</color>
     <color name="event_chip_bg">#FFF5F7F2</color>
