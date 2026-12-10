@@ -179,14 +179,14 @@ public class AdminRoomActivity extends AppCompatActivity {
             popup.setElevation(16);
             popup.showAsDropDown(binding.btnRoomMenu);
 
-            // 편집, 로그는 관리자 메뉴라서 대원에게는 안 보여요
+            // 편집은 관리자 메뉴라서 대원에게는 안 보여요
             if (UserManager.canManageUnit()) {
                 menuBinding.menuItemEdit.setVisibility(View.VISIBLE);
-                menuBinding.menuItemLog.setVisibility(View.VISIBLE);
             } else {
                 menuBinding.menuItemEdit.setVisibility(View.GONE);
-                menuBinding.menuItemLog.setVisibility(View.GONE);
             }
+            // 로그 기능은 이번 버전에서 빼기로 해서 누구에게나 숨겨요
+            menuBinding.menuItemLog.setVisibility(View.GONE);
 
             // 행정반에서 끈 기능은 메뉴에서도 숨겨요
             // 순서: features = (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
@@ -200,11 +200,6 @@ public class AdminRoomActivity extends AppCompatActivity {
             menuBinding.menuItemEdit.setOnClickListener(view2 -> {
                 popup.dismiss();
                 showEditSheet();
-            });
-            // TODO: 로그 기능은 아직 없어요. 지금은 안내만
-            menuBinding.menuItemLog.setOnClickListener(view2 -> {
-                popup.dismiss();
-                Toast.makeText(this, R.string.room_log_coming, Toast.LENGTH_SHORT).show();
             });
 
             menuBinding.menuItemLetter.setOnClickListener(view2 -> {

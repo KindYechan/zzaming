@@ -163,12 +163,16 @@
     </LinearLayout>
 
     <View
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/setting_line" />
 
-    <!-- 한 줄: [활동 로그 / 설명 ........ (스위치)] -->
+    <!-- 한 줄: [활동 로그 / 설명 ........ (스위치)]
+         로그 기능은 이번 버전에서 빼기로 해서 숨겨 둬요 (위 구분선도 같이). 저장 값(activityLog)은 그대로 둬요 -->
     <LinearLayout
+        android:id="@+id/row_activity_log"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
