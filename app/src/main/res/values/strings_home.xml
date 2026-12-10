@@ -19,6 +19,10 @@
     <string name="home_days_unit">일</string>
     <string name="home_discharge_date">전역일 2026. 10. 27</string>
     <string name="home_next_promotion">다음 진급일 2025. 08. 01</string>
+    <!-- getString(R.string.home_next_promotion_format, "2027. 03. 01") → "다음 진급일 2027. 03. 01" -->
+    <string name="home_next_promotion_format">다음 진급일 %1$s</string>
+    <!-- 간부, 병장처럼 다음 진급이 없을 때: 옆의 %는 복무율이라 이름만 바꿔요 -->
+    <string name="home_service_progress">복무 진행률</string>
     <string name="home_promotion_percent">14.3%</string>
 
     <!-- 홈: 식단 카드 -->

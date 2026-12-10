@@ -4,9 +4,9 @@
 <resources>
     <string name="edit_title">내 정보 수정</string>
     <string name="edit_desc">바꾼 내용은 저장을 눌러야 반영돼요.</string>
-    <string name="edit_label_username">아이디</string>
-    <string name="edit_username_help">아이디는 바꿀 수 없어요.</string>
-    <string name="edit_username_sample">test</string>
+    <string name="edit_label_username">이메일</string>
+    <string name="edit_username_help">이메일은 바꿀 수 없어요.</string>
+    <string name="edit_username_sample">name@email.com</string>
     <string name="edit_save">저장</string>
     <string name="edit_saved">내 정보를 저장했어요</string>
 

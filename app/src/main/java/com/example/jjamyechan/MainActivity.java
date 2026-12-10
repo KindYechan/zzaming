@@ -35,6 +35,7 @@ import com.example.jjamyechan.quest.QuestXp;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -164,12 +165,40 @@ public class MainActivity extends AppCompatActivity {
 
         binding.tvPromotionPercent.setText(Double.toString(currentUser.getServiceProgress()) + '%');
         binding.progressPromotion.setProgress((int) (currentUser.getServiceProgress() * 10));
+        binding.tvNextPromotion.setText(getNextPromotionText(currentUser));
 
-        // 월급 / 적금 카드
-        binding.tvSalaryValue.setText(String.format(Locale.KOREA, "%,d", currentUser.getCurrentSalary()));
-        binding.tvSalarySub.setText(getString(R.string.home_salary_dday, currentUser.getSalaryDay()));
-        binding.tvSavingValue.setText(String.format(Locale.KOREA, "%,d", currentUser.getTotalSalary()));
-        binding.tvSavingSub.setText(getString(R.string.home_saving_progress, currentUser.getSavingAccountPercent()));
+        // 월급 / 적금 카드는 병사 봉급표로 계산해서, 간부에게는 맞지 않아요 → 간부면 줄째로 숨기기
+        if ("officer".equals(currentUser.getMemberType())) {
+            binding.rowMoney.setVisibility(View.GONE);
+        } else {
+            binding.rowMoney.setVisibility(View.VISIBLE);
+            binding.tvSalaryValue.setText(String.format(Locale.KOREA, "%,d", currentUser.getCurrentSalary()));
+            binding.tvSalarySub.setText(getString(R.string.home_salary_dday, currentUser.getSalaryDay()));
+            binding.tvSavingValue.setText(String.format(Locale.KOREA, "%,d", currentUser.getTotalSalary()));
+            binding.tvSavingSub.setText(getString(R.string.home_saving_progress, currentUser.getSavingAccountPercent()));
+        }
+    }
+
+    // 유저 카드의 진행 막대 왼쪽 글자
+    // 병사: "다음 진급일 2027. 03. 01"
+    // 간부, 병장(다음 진급 없음): "복무 진행률" (오른쪽 %와 막대는 원래 복무율이라 이름만 바꿔요)
+    private String getNextPromotionText(User user) {
+        if ("officer".equals(user.getMemberType())) {
+            return getString(R.string.home_service_progress);
+        }
+
+        // 다음 계급 찾기 (진급일이 이미 저장된 계급은 건너뛰기 — 행정반 진급 카드와 같은 방식)
+        String next = User.nextRank(user.getRank());
+        while (next != null && user.isPromotedTo(next)) {
+            next = User.nextRank(next);
+        }
+        if (next == null) {
+            return getString(R.string.home_service_progress);
+        }
+
+        LocalDate date = user.getPromotionDate(next);
+        String dateText = date.format(DateTimeFormatter.ofPattern("yyyy. MM. dd"));
+        return getString(R.string.home_next_promotion_format, dateText);
     }
 
     // ───────────── ④ 이번 주 캘린더 카드 ─────────────

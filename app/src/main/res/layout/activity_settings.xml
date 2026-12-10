@@ -230,12 +230,15 @@
                 </LinearLayout>
 
                 <View
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginStart="54dp"
                     android:background="@color/divider" />
+                <!-- 아직 연결된 화면이 없어서 숨겨 둬요 (위 구분선도 같이) -->
                 <LinearLayout
                     android:id="@+id/row_promotion_dates"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
@@ -550,12 +553,15 @@
                 </LinearLayout>
 
                 <View
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginStart="54dp"
                     android:background="@color/divider" />
+                <!-- 아직 연결된 화면이 없어서 숨겨 둬요 (위 구분선도 같이) -->
                 <LinearLayout
                     android:id="@+id/row_delete_account"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"

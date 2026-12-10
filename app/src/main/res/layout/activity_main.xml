@@ -324,6 +324,7 @@
 
             <!-- ───────────── ③ 월급 | 적금 (반반 나누기: width=0dp + weight=1) ───────────── -->
             <LinearLayout
+                android:id="@+id/row_money"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/card_gap"

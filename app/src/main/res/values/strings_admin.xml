@@ -65,7 +65,8 @@
     <string name="room_menu">행정반 메뉴</string>
     <string name="room_date_sample">6월 16일 월요일</string>
     <string name="room_time_sample">09:41</string>
-    <string name="room_unread_notice">미확인 공지</string>
+    <!-- 읽음 여부는 아직 저장하지 않아서, 공지 전체 수를 보여 줘요 -->
+    <string name="room_unread_notice">부대 공지</string>
     <string name="room_unread_count_sample">3건</string>
     <string name="room_urgent_quest">다음 퀘스트</string>
     <string name="room_urgent_quest_sample">개인화기 손질</string>

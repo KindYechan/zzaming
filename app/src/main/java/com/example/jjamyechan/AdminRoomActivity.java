@@ -22,10 +22,13 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.jjamyechan.community.CommunityRepository;
 import com.example.jjamyechan.community.model.Post;
+import com.example.jjamyechan.community.model.ScheduleItem;
 import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.data.DataProvider;
 import com.example.jjamyechan.data.QuestRepository;
 import com.example.jjamyechan.quest.Quest;
+import com.example.jjamyechan.quest.QuestBundle;
+import com.example.jjamyechan.quest.QuestRank;
 import com.example.jjamyechan.quest.QuestXp;
 import com.example.jjamyechan.databinding.ActivityAdminRoomBinding;
 import com.example.jjamyechan.databinding.DialogBroadcastBinding;
@@ -40,6 +43,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -232,6 +236,7 @@ public class AdminRoomActivity extends AppCompatActivity {
         binding.btnQuestDetail.setOnClickListener(view -> FeatureNavigator.openQuest(this));
         binding.btnCalendarDetail.setOnClickListener(view -> FeatureNavigator.openCalendar(this));
         binding.cardBoard.setOnClickListener(view -> FeatureNavigator.openBoard(this));
+        binding.btnUnreadNotice.setOnClickListener(view -> FeatureNavigator.openBoard(this));
 
         // 바텀 네비게이션
         BottomNavigationView nav = binding.bottomNav.getRoot();
@@ -371,6 +376,65 @@ public class AdminRoomActivity extends AppCompatActivity {
             }
         }
         // 주말에는 오늘 칸이 없어서 아무 칸도 진하게 칠해지지 않아요
+
+        showTodaySchedules(today.toString());
+    }
+
+    // 캘린더 카드 아래 두 칸: 오늘 일정을 두 개까지 보여 줘요 (홈의 showTodaySchedule 과 같은 방식)
+    private void showTodaySchedules(String today) {
+        DataProvider.community().fetchServerSchedules(new CommunityRepository.OnScheduleLoadListener() {
+            @Override
+            public void onSuccess(List<ScheduleItem> scheduleList) {
+                if (isFinishing() || isDestroyed()) return;
+                List<ScheduleItem> todayList = new ArrayList<>();
+                for (ScheduleItem item : scheduleList) {
+                    if (today.equals(item.getDate())) {
+                        todayList.add(item);
+                    }
+                }
+                bindTodaySchedules(todayList);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                bindTodaySchedules(new ArrayList<>());
+            }
+        });
+    }
+
+    private void bindTodaySchedules(List<ScheduleItem> todayList) {
+        View[] items = {binding.itemEvent1, binding.itemEvent2};
+        TextView[] times = {binding.tvEvent1Time, binding.tvEvent2Time};
+        TextView[] titles = {binding.tvEvent1Title, binding.tvEvent2Title};
+        TextView[] places = {binding.tvEvent1Place, binding.tvEvent2Place};
+
+        // 오늘 일정이 없으면 첫 칸에 안내 문구, 둘째 칸은 숨기기
+        if (todayList.isEmpty()) {
+            items[0].setVisibility(View.VISIBLE);
+            times[0].setVisibility(View.GONE);
+            titles[0].setText(R.string.home_schedule_empty_title);
+            places[0].setText(R.string.home_schedule_empty_desc);
+            items[1].setVisibility(View.GONE);
+            return;
+        }
+
+        for (int i = 0; i < 2; i++) {
+            if (i >= todayList.size()) {
+                items[i].setVisibility(View.GONE);
+                continue;
+            }
+            ScheduleItem item = todayList.get(i);
+            String time = item.getStartTime();
+            if (time == null || time.isEmpty()) {
+                time = getString(R.string.home_schedule_all_day);   // 시작 시간이 없으면 "종일"
+            }
+            items[i].setVisibility(View.VISIBLE);
+            times[i].setVisibility(View.VISIBLE);
+            times[i].setText(time);
+            titles[i].setText(item.getTitle());
+            places[i].setText(item.getLocation());
+        }
     }
 
     // ───────────── 퀘스트: 요약 카드의 "긴박한 퀘스트" + 퀘스트 카드 ─────────────
@@ -410,10 +474,13 @@ public class AdminRoomActivity extends AppCompatActivity {
             binding.xpPerview.progressXp.setProgress((int) Math.min(xpState.currentXp, xpState.nextLevelXp));
         }
 
-        // 아직 완료하지 않은 첫 번째 퀘스트 찾기
+        // 아직 완료하지 않은 첫 번째 퀘스트 찾기 (내 계급 퀘스트만. 간부는 전부 — 홈의 퀘스트 카드와 같은 기준)
+        QuestRank myRank = (user != null) ? QuestXp.toQuestRank(user.getRank()) : null;
         Quest next = null;
         for (Quest quest : data.quests) {
-            if (!QuestXp.isCompleted(data, quest)) {
+            QuestBundle bundle = QuestXp.findBundle(data, quest);
+            boolean rightRank = (myRank == null) || (bundle != null && bundle.getRank() == myRank);
+            if (rightRank && !QuestXp.isCompleted(data, quest)) {
                 next = quest;
                 break;
             }

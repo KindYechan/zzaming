@@ -13,6 +13,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.jjamyechan.data.DataCallback;
+import com.example.jjamyechan.data.DataProvider;
 import com.example.jjamyechan.databinding.ActivitySettingsBinding;
 
 
@@ -118,6 +120,28 @@ public class SettingActivity extends AppCompatActivity {
             binding.groupUnit.setVisibility(View.GONE);
         } else {
             binding.groupUnit.setVisibility(View.VISIBLE);
+            showUnitName(user.getUnitCode());
         }
+    }
+
+    // 행정반 줄 오른쪽 글자: 가입한 행정반 이름 (행정반 화면 제목과 같은 규칙: 호칭이 있으면 호칭, 없으면 부대 이름)
+    private void showUnitName(String unitCode) {
+        DataProvider.units().getUnit(unitCode, new DataCallback<AdminRoon>() {
+            @Override
+            public void onSuccess(AdminRoon unit) {
+                if (isFinishing() || isDestroyed()) return;
+                String name = unit.getNickname();
+                if (name == null || name.isEmpty()) {
+                    name = unit.getUnitName();
+                }
+                binding.tvUnitInfoValue.setText(getString(R.string.unit_name, name));
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                binding.tvUnitInfoValue.setText(unitCode);   // 못 읽어 오면 부대 코드라도
+            }
+        });
     }
 }
