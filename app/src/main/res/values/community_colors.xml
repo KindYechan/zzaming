@@ -27,6 +27,8 @@
     <color name="vacation_today_stroke">#FBEEC5</color>
     <!--  개인 일정  -->
     <color name="personal">#A85D52</color>
+    <!--  전역일 / 진급일 특수 일정 (칙칙한 파란색)  -->
+    <color name="special_schedule">#3B5870</color>
     <!--  신규: 삭제 등 위험 동작  -->
     <color name="danger">#B3261E</color>
 </resources>

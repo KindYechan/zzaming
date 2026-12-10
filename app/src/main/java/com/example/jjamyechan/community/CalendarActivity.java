@@ -132,6 +132,13 @@ public class CalendarActivity extends AppCompatActivity {
         initDummySchedules();
 
         // 1.5. 복무 기간 월 목록 자동 생성 (MainActivity에서 전달받은 값 또는 기본값 적용)
+        // [수정 내역]
+        // - 최초 원래 코드:
+        //     Intent intent = getIntent();
+        //     if (intent != null && intent.hasExtra("startYear") && intent.hasExtra("endYear")) { ... }
+        //     (else 블록 없음 - Intent 인자 전달 안 될 시 복무 기간 미생성)
+        // - 수정 의도: Intent 인자가 직접 전달되지 않아도 로그인된 유저 정보(UserManager)에서 입대일/전역일을 자동 판별하도록 보완
+        // - 수정 내용: else 블록을 추가하여 UserManager.getCurrentUser()의 enlistmentDate/dischargeDate 파싱 후 generateServiceMonthList() 호출
         Intent intent = getIntent();
         if (intent != null && intent.hasExtra("startYear") && intent.hasExtra("endYear")) {
             int sYear = intent.getIntExtra("startYear", -1);
@@ -141,6 +148,20 @@ public class CalendarActivity extends AppCompatActivity {
 
             if (sYear != -1 && eYear != -1) {
                 generateServiceMonthList(sYear, sMonth, eYear, eMonth);
+            }
+        } else {
+            // Intent 파라미터가 없더라도 유저 정보(입대일/전역일)에서 자동 로드
+            com.example.jjamyechan.User user = com.example.jjamyechan.UserManager.getCurrentUser();
+            if (user != null && user.getEnlistmentDate() != null && user.getDischargeDate() != null) {
+                try {
+                    String[] enlistParts = user.getEnlistmentDate().split("-");
+                    String[] dischargeParts = user.getDischargeDate().split("-");
+                    int sYear = Integer.parseInt(enlistParts[0]);
+                    int sMonth = Integer.parseInt(enlistParts[1]) - 1;
+                    int eYear = Integer.parseInt(dischargeParts[0]);
+                    int eMonth = Integer.parseInt(dischargeParts[1]) - 1;
+                    generateServiceMonthList(sYear, sMonth, eYear, eMonth);
+                } catch (Exception ignored) {}
             }
         }
 
@@ -418,8 +439,14 @@ public class CalendarActivity extends AppCompatActivity {
             startCal.add(Calendar.MONTH, 1);
         }
 
+        // [수정 내역]
+        // - 최초 원래 코드:
+        //     currentMonthIndex = 0;
+        //     Toast.makeText(this, "총 복무 달수: " + serviceMonthList.size() + "개월 생성 완료!", Toast.LENGTH_SHORT).show();
+        //     updateCalendarView();
+        // - 수정 의도: 캘린더 화면 진입 시마다 불필요하게 방해되던 팝업 토스트 메시지 제거
+        // - 수정 내용: Toast.makeText(...) 구문 삭제
         currentMonthIndex = 0;
-        Toast.makeText(this, "총 복무 달수: " + serviceMonthList.size() + "개월 생성 완료!", Toast.LENGTH_SHORT).show();
         updateCalendarView();
     }
 
@@ -636,6 +663,10 @@ public class CalendarActivity extends AppCompatActivity {
     /**
      * 초기 테스트용 마스터 더미 일정 및 더미 서버(MockServerDataSource) 수신 메서드
      */
+    // [수정 내역]
+    // - 최초 원래 코드: fetchServerSchedules onSuccess/onFailure 시 별도 특수 일정(전역일/진급일) 주입 없음
+    // - 수정 의도: 로그인 유저의 전역일 및 진급일(일병, 상병, 병장)을 특수 카테고리 일정으로 달력 상에 자동 주입 및 표출
+    // - 수정 내용: injectSpecialEvents() 호출하여 User 객체의 dischargeDate 및 promotionDate 데이터를 ScheduleItem(type="특수")으로 자동 포함
     private void initDummySchedules() {
         allScheduleList.clear();
         DataProvider.community().fetchServerSchedules(new CommunityRepository.OnScheduleLoadListener() {
@@ -644,12 +675,72 @@ public class CalendarActivity extends AppCompatActivity {
                 if (scheduleList != null) {
                     allScheduleList.addAll(scheduleList);
                 }
+                injectSpecialEvents();
                 updateCalendarView();
             }
 
             @Override
-            public void onFailure(Exception e) {}
+            public void onFailure(Exception e) {
+                injectSpecialEvents();
+                updateCalendarView();
+            }
         });
+    }
+
+    private void injectSpecialEvents() {
+        com.example.jjamyechan.User user = com.example.jjamyechan.UserManager.getCurrentUser();
+        if (user == null) return;
+
+        // 1. 전역일 특수 일정
+        if (user.getDischargeDate() != null && !user.getDischargeDate().isEmpty()) {
+            ScheduleItem dischargeEvent = new ScheduleItem(
+                    user.getDischargeDate(),
+                    "🎉 " + user.getName() + " 대원 전역일",
+                    "00:00",
+                    "23:59",
+                    "부대",
+                    "특수",
+                    "전역을 축하합니다!"
+            );
+            if (!containsSpecialEvent(dischargeEvent)) {
+                allScheduleList.add(dischargeEvent);
+            }
+        }
+
+        // 2. 계급별 진급일 특수 일정 (일병, 상병, 병장)
+        if (user.getEnlistmentDate() != null && !user.getEnlistmentDate().isEmpty()) {
+            try {
+                String[] ranks = {"pfc", "corporal", "sergeant"};
+                String[] rankNames = {"일병", "상병", "병장"};
+
+                for (int i = 0; i < ranks.length; i++) {
+                    java.time.LocalDate pDate = user.getPromotionDate(ranks[i]);
+                    if (pDate != null) {
+                        ScheduleItem promoEvent = new ScheduleItem(
+                                pDate.toString(),
+                                "🎖️ " + rankNames[i] + " 진급일",
+                                "00:00",
+                                "23:59",
+                                "부대",
+                                "특수",
+                                rankNames[i] + " 진급"
+                        );
+                        if (!containsSpecialEvent(promoEvent)) {
+                            allScheduleList.add(promoEvent);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private boolean containsSpecialEvent(ScheduleItem target) {
+        for (ScheduleItem item : allScheduleList) {
+            if (target.getDate().equals(item.getDate()) && target.getTitle().equals(item.getTitle())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // =============================================================================================
@@ -753,6 +844,18 @@ public class CalendarActivity extends AppCompatActivity {
             }, y, m, d).show();
         });
 
+        // [수정 내역]
+        // - 최초 원래 코드: inputStartTime 및 inputEndTime에 대해 키보드 텍스트 직접 입력 방식
+        // - 수정 의도: 큰 아날로그 시계 팝업 대신 깔끔한 스피너(휠) 시간 다이얼로그로 시작/종료 시간 선택하도록 개선
+        // - 수정 내용: inputStartTime / inputEndTime 클릭 시 Theme_Holo_Light_Dialog 스피너 TimePickerDialog 호출
+        dialogBinding.inputStartTime.setFocusable(false);
+        dialogBinding.inputStartTime.setClickable(true);
+        dialogBinding.inputStartTime.setOnClickListener(v -> showSpinnerTimePickerDialog(dialogBinding.inputStartTime, "09:00"));
+
+        dialogBinding.inputEndTime.setFocusable(false);
+        dialogBinding.inputEndTime.setClickable(true);
+        dialogBinding.inputEndTime.setOnClickListener(v -> showSpinnerTimePickerDialog(dialogBinding.inputEndTime, "18:00"));
+
         List<String> types = new ArrayList<>();
         if ("간부".equals(memberType)) {
             types.add("부대");
@@ -835,6 +938,39 @@ public class CalendarActivity extends AppCompatActivity {
                 if (dialog != null && dialog.isShowing()) dialog.dismiss();
             }
         });
+    }
+
+    private void showSpinnerTimePickerDialog(android.widget.EditText targetEditText, String defaultTime) {
+        String currentText = targetEditText.getText().toString().trim();
+        if (currentText.isEmpty()) currentText = defaultTime;
+
+        int hour = 9;
+        int minute = 0;
+        if (currentText.contains(":")) {
+            try {
+                String[] parts = currentText.split(":");
+                hour = Integer.parseInt(parts[0]);
+                minute = Integer.parseInt(parts[1]);
+            } catch (Exception ignored) {}
+        }
+
+        android.app.TimePickerDialog timePicker = new android.app.TimePickerDialog(
+                this,
+                android.R.style.Theme_Holo_Light_Dialog,
+                (view, hourOfDay, minuteOfHour) -> {
+                    String timeStr = String.format(Locale.KOREA, "%02d:%02d", hourOfDay, minuteOfHour);
+                    targetEditText.setText(timeStr);
+                },
+                hour,
+                minute,
+                true
+        );
+
+        if (timePicker.getWindow() != null) {
+            timePicker.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+        timePicker.setTitle("시간 선택");
+        timePicker.show();
     }
 
     /**

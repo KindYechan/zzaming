@@ -40,8 +40,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.example.jjamyechan.community.WeeklyScheduleWidgetController;
+
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
+    private WeeklyScheduleWidgetController weeklyScheduleWidgetController;
 
     //-------------------- 알림 권한 런처------------------------
     private final ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), new ActivityResultCallback<Boolean>() {
@@ -84,7 +87,12 @@ public class MainActivity extends AppCompatActivity {
         // 팀원 화면으로 가기
         // FeatureNavigator.java을 통해서 각자가 구현한 화면으로 이동한다
 
-        binding.btnCalendarAll.setOnClickListener(view -> FeatureNavigator.openCalendar(this));
+        // [수정 내역]
+        // - 최초 원래 코드: binding.btnCalendarAll.setOnClickListener(view -> FeatureNavigator.openCalendar(this));
+        // - 수정 의도: 주간 캘린더 위젯 전용 컨트롤러(WeeklyScheduleWidgetController) 초기화 및 클릭/표시 이벤트 통합 바인딩
+        // - 수정 내용: weeklyScheduleWidgetController 생성 및 setupWidget() 호출 로직으로 수정
+        weeklyScheduleWidgetController = new WeeklyScheduleWidgetController(this, binding.includeCardSchedule);
+        weeklyScheduleWidgetController.setupWidget();
         binding.btnQuestAll.setOnClickListener(view -> FeatureNavigator.openQuest(this));
 
         // 바텀 네비게이션
@@ -123,6 +131,9 @@ public class MainActivity extends AppCompatActivity {
         showWeekCalendar();
         showQuestCard();
         hideDisabledCards();
+        if (weeklyScheduleWidgetController != null) {
+            weeklyScheduleWidgetController.loadWeeklySchedules();
+        }
     }
 
     // 행정반에서 끈 기능(캘린더, 퀘스트)은 홈 카드도 숨겨요
@@ -130,9 +141,12 @@ public class MainActivity extends AppCompatActivity {
     private void hideDisabledCards() {
         User user = UserManager.getCurrentUser();
 
-        // 행정반이 없으면 두 카드 모두 보여요 ("행정반에 들어가 주세요" 안내가 나오는 카드)
+        // [수정 내역]
+        // - 원래 코드: binding.cardSchedule.setVisibility(...)
+        // - 수정 의도: include_card_schedule 위젯 뷰 가시성(Visibility) 제어
+        // - 수정 내용: binding.includeCardSchedule.getRoot() 로 참조 경로 변경
         if (user.getUnitCode() == null) {
-            binding.cardSchedule.setVisibility(View.VISIBLE);
+            binding.includeCardSchedule.getRoot().setVisibility(View.VISIBLE);
             binding.cardQuest.setVisibility(View.VISIBLE);
             return;
         }
@@ -142,14 +156,14 @@ public class MainActivity extends AppCompatActivity {
             public void onSuccess(AdminRoon unit) {
                 // 순서: (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
                 boolean[] features = unit.getFeatures();
-                binding.cardSchedule.setVisibility(features[0] ? View.VISIBLE : View.GONE);
+                binding.includeCardSchedule.getRoot().setVisibility(features[0] ? View.VISIBLE : View.GONE);
                 binding.cardQuest.setVisibility(features[1] ? View.VISIBLE : View.GONE);
             }
 
             @Override
             public void onFailure(Exception e) {
                 // 행정반 정보를 못 읽으면 그냥 다 보여 줘요
-                binding.cardSchedule.setVisibility(View.VISIBLE);
+                binding.includeCardSchedule.getRoot().setVisibility(View.VISIBLE);
                 binding.cardQuest.setVisibility(View.VISIBLE);
             }
         });
@@ -203,121 +217,35 @@ public class MainActivity extends AppCompatActivity {
 
     // ───────────── ④ 이번 주 캘린더 카드 ─────────────
 
-    // 요일 칸 7개에 이번 주 날짜를 쓰고, 오늘 칸만 진하게 칠해요
-
-    // 행정반에 들어갔을 경우, 들어가지 않았을 경우를 나눠서 구현
-    //
+    // [수정 내역]
+    // - 최초 원래 코드:
+    //     for (int i = 0; i < 7; i++) {
+    //         if (day.equals(today)) {
+    //             cells[i].setBackgroundResource(R.drawable.bg_week_today);
+    //             labels[i].setTextColor(ContextCompat.getColor(this, R.color.today_sub));
+    //             dates[i].setTextColor(ContextCompat.getColor(this, R.color.on_dark));
+    //         } ...
+    //     }
+    // - 수정 의도: onResume() 시점마다 cells[i].setBackgroundResource(R.drawable.bg_week_today)로 꽉 찬 녹색 배경을 강제 적용하여 컨트롤러의 얇은 테두리(bg_day_today)가 덮어씌워지는 현상 해결
+    // - 수정 내용: 중복 렌더링 루프 코드를 제거하고 행정반 가입 여부 제어 후 weeklyScheduleWidgetController.loadWeeklySchedules()만 호출하도록 변경
     private void showWeekCalendar() {
-        // 행정반이 없으면 보이는 화면
+        // [수정 내역]
+        // - 최초 원래 코드: showWeekCalendar()에서 cells[i].setBackgroundResource(R.drawable.bg_week_today)로 진한 녹색 배경을 강제 칠하던 로직
+        // - 수정 의도: WeeklyScheduleWidgetController에서 얇은 테두리(bg_day_today) 방식으로 렌더링한 스타일을 MainActivity가 덮어씌우는 문제 방지
+        // - 수정 내용: 행정반 가입 상태(noUnitCalendar) 제어 및 주간 위젯 렌더링을 컨트롤러(weeklyScheduleWidgetController)로 이관
         boolean hasUnit = FeatureNavigator.hasUnit();
-        binding.noUnitCalendar.getRoot().setVisibility(hasUnit ? View.GONE : View.VISIBLE);
-        binding.weekRow.setVisibility(hasUnit ? View.VISIBLE : View.GONE);
-        binding.itemTodaySchedule.setVisibility(hasUnit ? View.VISIBLE : View.GONE);
+        binding.includeCardSchedule.noUnitCalendar.getRoot().setVisibility(hasUnit ? View.GONE : View.VISIBLE);
+        binding.includeCardSchedule.weekRow.setVisibility(hasUnit ? View.VISIBLE : View.GONE);
+        binding.includeCardSchedule.itemTodaySchedule.setVisibility(hasUnit ? View.VISIBLE : View.GONE);
         if (!hasUnit) {
-            binding.noUnitCalendar.tvNoUnitDesc.setText(R.string.no_unit_desc_calendar);
-            binding.noUnitCalendar.btnGoUnit.setOnClickListener(view -> FeatureNavigator.openUnitEntry(this));
+            binding.includeCardSchedule.noUnitCalendar.tvNoUnitDesc.setText(R.string.no_unit_desc_calendar);
+            binding.includeCardSchedule.noUnitCalendar.btnGoUnit.setOnClickListener(view -> FeatureNavigator.openUnitEntry(this));
             return;   // 여기서 끝나기 때문에 화면 보여주지 않음
         }
 
-        // 칸 7개를 배열로 묶어 두면 반복문 하나로 처리할 수 있어요 (월 ~ 일 순서)
-        // Layout이랑 view들을 배열로 묶어서 관리를 용이하게 한다.
-        LinearLayout[] cells = {binding.weekMon, binding.weekTue, binding.weekWed, binding.weekThu,
-                binding.weekFri, binding.weekSat, binding.weekSun};
-        TextView[] labels = {binding.tvWeekMonLabel, binding.tvWeekTueLabel, binding.tvWeekWedLabel, binding.tvWeekThuLabel,
-                binding.tvWeekFriLabel, binding.tvWeekSatLabel, binding.tvWeekSunLabel};
-        TextView[] dates = {binding.tvWeekMonDate, binding.tvWeekTueDate, binding.tvWeekWedDate, binding.tvWeekThuDate,
-                binding.tvWeekFriDate, binding.tvWeekSatDate, binding.tvWeekSunDate};
-        View[] dots = {binding.dotWeekMonEvent, binding.dotWeekTueEvent, binding.dotWeekWedEvent, binding.dotWeekThuEvent,
-                binding.dotWeekFriEvent, binding.dotWeekSatEvent, binding.dotWeekSunEvent};
-
-        LocalDate today = LocalDate.now();
-        LocalDate monday = getMonday(today);
-
-        // Todo: 각각의 cell들, 즉 요일을 누르면 해당 요일의 일정이 보이는 방식으로 바꿉시다.
-        for (int i = 0; i < 7; i++) {
-            LocalDate day = monday.plusDays(i);   // 월요일 + i일
-            dates[i].setText(String.valueOf(day.getDayOfMonth()));
-
-            if (day.equals(today)) {
-                // 오늘: 진한 배경 + 흰 글자
-                cells[i].setBackgroundResource(R.drawable.bg_week_today);
-                labels[i].setTextColor(ContextCompat.getColor(this, R.color.today_sub));
-                dates[i].setTextColor(ContextCompat.getColor(this, R.color.on_dark));
-                dots[i].setBackgroundResource(R.drawable.bg_dot_event_today);
-            } else {
-                // 다른 날: 배경 없음 + 기본 글자색
-                cells[i].setBackground(null);
-                labels[i].setTextColor(ContextCompat.getColor(this, R.color.text_muted));
-                dates[i].setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-                dots[i].setBackgroundResource(R.drawable.bg_dot_event);
-            }
-            // 점은 일정을 읽어 온 뒤에 켜요. 일단 숨기기 (INVISIBLE = 자리는 남기고 안 보이게)
-            dots[i].setVisibility(View.INVISIBLE);
+        if (weeklyScheduleWidgetController != null) {
+            weeklyScheduleWidgetController.loadWeeklySchedules();
         }
-
-        // 일정 읽어 오기. 결과는 onSuccess 로 와요 → 화면 그리기는 꼭 그 안에서!
-        DataProvider.community().fetchServerSchedules(new CommunityRepository.OnScheduleLoadListener() {
-            @Override
-            public void onSuccess(List<ScheduleItem> scheduleList) {
-                // 이번 주 각 날짜에 일정이 하나라도 있으면 점 켜기
-                for (int i = 0; i < 7; i++) {
-                    String day = monday.plusDays(i).toString();   // "2026-11-27" 모양
-                    if (hasScheduleOn(scheduleList, day)) {
-                        dots[i].setVisibility(View.VISIBLE);
-                    }
-                }
-                showTodaySchedule(scheduleList, today.toString());
-            }
-
-            @Override
-            public void onFailure(Exception e) {
-                showTodaySchedule(new ArrayList<>(), today.toString());
-            }
-        });
-    }
-
-    // 그 주의 월요일 구하기. 예) 목요일이면 3일 전
-    private LocalDate getMonday(LocalDate day) {
-        int daysFromMonday = day.getDayOfWeek().getValue() - 1;   // 월=1 … 일=7 이라서 1을 빼요
-        return day.minusDays(daysFromMonday);
-    }
-
-    // 목록에 그 날짜("yyyy-MM-dd") 일정이 있는지
-    private boolean hasScheduleOn(List<ScheduleItem> list, String date) {
-        for (ScheduleItem item : list) {
-            if (date.equals(item.getDate())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // 카드 아래쪽 칸: 오늘 일정 하나 보여 주기 (없으면 안내 문구)
-    private void showTodaySchedule(List<ScheduleItem> list, String today) {
-        ScheduleItem todayItem = null;
-        for (ScheduleItem item : list) {
-            if (today.equals(item.getDate())) {
-                todayItem = item;
-                break;   // 첫 번째 것만 쓰고 반복 끝내기
-            }
-        }
-
-        if (todayItem == null) {
-            binding.tvScheduleTime.setVisibility(View.GONE);
-            binding.tvScheduleTitle.setText(R.string.home_schedule_empty_title);
-            binding.tvScheduleDesc.setText(R.string.home_schedule_empty_desc);
-            return;
-        }
-
-        // 시작 시간이 비어 있으면 "종일"
-        String time = todayItem.getStartTime();
-        if (time == null || time.isEmpty()) {
-            time = getString(R.string.home_schedule_all_day);
-        }
-        binding.tvScheduleTime.setVisibility(View.VISIBLE);
-        binding.tvScheduleTime.setText(time);
-        binding.tvScheduleTitle.setText(todayItem.getTitle());
-        binding.tvScheduleDesc.setText(todayItem.getLocation());
     }
 
     // ───────────── ⑤ 퀘스트 카드 ─────────────
