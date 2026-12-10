@@ -175,7 +175,14 @@ public class ScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 SimpleDateFormat dayFormat = new SimpleDateFormat("E", Locale.KOREA);
                 String weekday = dayFormat.format(date);
                 String startTime = (item.getStartTime() != null) ? item.getStartTime() : "";
-                holder.binding.tvWeekdayTime.setText(weekday + " " + startTime);
+                if (startTime.isEmpty()) {
+                    startTime = "종일";   // 진급일·전역일처럼 시간이 없는 일정
+                }
+                // 올해가 아닌 일정은 연도를 붙여서, 순서가 헷갈리지 않게 해요 (예: "'28 수 종일", 칸이 좁아서 두 자리로)
+                String year = item.getDate().substring(0, 4);
+                String thisYear = String.valueOf(java.time.LocalDate.now().getYear());
+                String yearPrefix = year.equals(thisYear) ? "" : "'" + year.substring(2) + " ";
+                holder.binding.tvWeekdayTime.setText(yearPrefix + weekday + " " + startTime);
             } catch (Exception e) {
                 holder.binding.tvStartDate.setText(item.getDate());
                 holder.binding.tvWeekdayTime.setText(item.getTimeRange());

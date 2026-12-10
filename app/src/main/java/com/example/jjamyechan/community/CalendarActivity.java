@@ -647,6 +647,20 @@ public class CalendarActivity extends AppCompatActivity {
             }
         }
 
+        // 구역 안에서는 날짜 → 시작 시간 순으로 정렬 (지난 일정은 최근 것이 위로)
+        java.util.Comparator<ScheduleItem> byDateTime = (a, b) -> {
+            int c = a.getDate().compareTo(b.getDate());
+            if (c != 0) return c;
+            String ta = (a.getStartTime() != null) ? a.getStartTime() : "";
+            String tb = (b.getStartTime() != null) ? b.getStartTime() : "";
+            return ta.compareTo(tb);
+        };
+        selectedDateSchedules.sort(byDateTime);
+        todaySchedules.sort(byDateTime);
+        monthSchedules.sort(byDateTime);
+        futureSchedules.sort(byDateTime);
+        pastSchedules.sort(byDateTime.reversed());
+
         List<ScheduleItem> result = new ArrayList<>();
         result.addAll(selectedDateSchedules);
         result.addAll(todaySchedules);
@@ -691,13 +705,16 @@ public class CalendarActivity extends AppCompatActivity {
         com.example.jjamyechan.User user = com.example.jjamyechan.UserManager.getCurrentUser();
         if (user == null) return;
 
-        // 1. 전역일 특수 일정
+        // 간부는 계급 진급이 없어서 진급일은 빼고, 전역일만 넣어요
+        boolean isOfficer = "officer".equals(user.getMemberType());
+
+        // 1. 전역일 특수 일정 (시간은 비워 두면 목록과 상세에서 "종일"로 보여요)
         if (user.getDischargeDate() != null && !user.getDischargeDate().isEmpty()) {
             ScheduleItem dischargeEvent = new ScheduleItem(
                     user.getDischargeDate(),
-                    "🎉 " + user.getName() + " 대원 전역일",
-                    "00:00",
-                    "23:59",
+                    "🎉 " + user.getName() + "님 전역일",
+                    "",
+                    "",
                     "부대",
                     "특수",
                     "전역을 축하합니다!"
@@ -708,7 +725,7 @@ public class CalendarActivity extends AppCompatActivity {
         }
 
         // 2. 계급별 진급일 특수 일정 (일병, 상병, 병장)
-        if (user.getEnlistmentDate() != null && !user.getEnlistmentDate().isEmpty()) {
+        if (!isOfficer && user.getEnlistmentDate() != null && !user.getEnlistmentDate().isEmpty()) {
             try {
                 String[] ranks = {"pfc", "corporal", "sergeant"};
                 String[] rankNames = {"일병", "상병", "병장"};
@@ -719,8 +736,8 @@ public class CalendarActivity extends AppCompatActivity {
                         ScheduleItem promoEvent = new ScheduleItem(
                                 pDate.toString(),
                                 "🎖️ " + rankNames[i] + " 진급일",
-                                "00:00",
-                                "23:59",
+                                "",
+                                "",
                                 "부대",
                                 "특수",
                                 rankNames[i] + " 진급"
@@ -896,15 +913,50 @@ public class CalendarActivity extends AppCompatActivity {
                 return;
             }
             if (startDate.isEmpty()) startDate = targetDate;
+            String endDate = dialogBinding.inputEndDate.getText().toString().trim();
+            if (endDate.isEmpty()) endDate = startDate;
 
-            ScheduleItem newItem;
+            // 여러 날에 걸친 일정: 시작일 ~ 종료일의 하루하루를 일정 하나씩으로 저장해요
+            // → 달력과 홈 위젯에서 모든 날짜에 점이 찍혀요 (일정 한 건 = 날짜 하나 구조라서)
+            java.time.LocalDate start;
+            java.time.LocalDate end;
+            try {
+                start = java.time.LocalDate.parse(startDate);
+                end = java.time.LocalDate.parse(endDate);
+            } catch (Exception e) {
+                Toast.makeText(this, "날짜 형식이 올바르지 않습니다.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (end.isBefore(start)) {
+                Toast.makeText(this, "종료 날짜가 시작 날짜보다 빠릅니다.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (java.time.temporal.ChronoUnit.DAYS.between(start, end) > 60) {
+                Toast.makeText(this, "일정은 최대 60일까지 등록할 수 있습니다.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            String startTime;
+            String endTime;
+            String location;
             if ("휴가".equals(selectedType)) {
-                newItem = new ScheduleItem(startDate, title, "00:00", "23:59", "자택", "휴가", memo);
+                startTime = "00:00";
+                endTime = "23:59";
+                location = "자택";
             } else {
-                String startTime = dialogBinding.inputStartTime.getText().toString().trim();
-                String endTime = dialogBinding.inputEndTime.getText().toString().trim();
-                String location = dialogBinding.inputLocation.getText().toString().trim();
-                newItem = new ScheduleItem(startDate, title, startTime, endTime, location, selectedType, memo);
+                startTime = dialogBinding.inputStartTime.getText().toString().trim();
+                endTime = dialogBinding.inputEndTime.getText().toString().trim();
+                location = dialogBinding.inputLocation.getText().toString().trim();
+            }
+
+            // id 가 겹치면 서버에서 서로 덮어써서, 같은 시각 + 순번으로 만들어요
+            List<ScheduleItem> newItems = new ArrayList<>();
+            String baseId = "sched_" + System.currentTimeMillis();
+            int index = 0;
+            for (java.time.LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
+                newItems.add(new ScheduleItem(baseId + "_" + index, day.toString(), title,
+                        startTime, endTime, location, selectedType, memo));
+                index++;
             }
 
             if ("부대".equals(selectedType)) {
@@ -912,14 +964,46 @@ public class CalendarActivity extends AppCompatActivity {
                         .setTitle("부대 공유 일정 등록")
                         .setMessage("등록한 일정은 부대의 모든 대원에게 공유됩니다.\n등록하시겠습니까?")
                         .setPositiveButton("등록", (confirmDialog, which) -> {
-                            saveScheduleItemAndRefresh(newItem, dialog);
+                            saveScheduleItemsAndRefresh(newItems, dialog);
                         })
                         .setNegativeButton("취소", null)
                         .show();
             } else {
-                saveScheduleItemAndRefresh(newItem, dialog);
+                saveScheduleItemsAndRefresh(newItems, dialog);
             }
         });
+    }
+
+    // 여러 건을 차례로 저장하고, 마지막 저장이 끝나면 화면을 새로 그려요
+    private void saveScheduleItemsAndRefresh(List<ScheduleItem> items, AlertDialog dialog) {
+        if (items.isEmpty()) return;
+        if (items.size() == 1) {
+            saveScheduleItemAndRefresh(items.get(0), dialog);
+            return;
+        }
+        final int[] remaining = {items.size()};
+        for (ScheduleItem item : items) {
+            DataProvider.community().publishSchedule(item, new CommunityRepository.OnCompleteListener() {
+                @Override
+                public void onSuccess() {
+                    finishOne();
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    finishOne();
+                }
+
+                private void finishOne() {
+                    allScheduleList.add(item);
+                    remaining[0]--;
+                    if (remaining[0] == 0) {
+                        updateCalendarView();
+                        if (dialog != null && dialog.isShowing()) dialog.dismiss();
+                    }
+                }
+            });
+        }
     }
 
     private void saveScheduleItemAndRefresh(ScheduleItem newItem, AlertDialog dialog) {
@@ -990,7 +1074,9 @@ public class CalendarActivity extends AppCompatActivity {
         }
 
         boolean isOfficer = "간부".equals(memberType);
-        boolean canEdit = !"부대".equals(item.getType()) || isOfficer;
+        // 진급일·전역일(특수)은 내 정보에서 계산한 값이라 여기서 수정·삭제하지 않아요
+        boolean isSpecial = "특수".equals(item.getType());
+        boolean canEdit = !isSpecial && (!"부대".equals(item.getType()) || isOfficer);
 
         String typeStr = (item.getType() != null) ? item.getType() : "";
         dialogBinding.tvDetailCategory.setText(typeStr + " 일정 상세");
@@ -1001,7 +1087,12 @@ public class CalendarActivity extends AppCompatActivity {
 
         // 1. 조회 모드 데이터 바인딩 (상자 없는 깔끔한 보기)
         dialogBinding.tvReadTitle.setText(item.getTitle() != null ? item.getTitle() : "");
-        dialogBinding.tvReadTime.setText("일시: " + (item.getDate() != null ? item.getDate() : "") + " (" + item.getTimeRange() + ")");
+        // 시간이 비어 있으면 "()" 대신 "(종일)"
+        String timeRange = item.getTimeRange();
+        if (timeRange == null || timeRange.isEmpty()) {
+            timeRange = "종일";
+        }
+        dialogBinding.tvReadTime.setText("일시: " + (item.getDate() != null ? item.getDate() : "") + " (" + timeRange + ")");
         dialogBinding.tvReadLocation.setText("장소: " + (item.getLocation() != null && !item.getLocation().isEmpty() ? item.getLocation() : "-"));
         dialogBinding.tvReadMemo.setText("메모: " + (item.getMemo() != null && !item.getMemo().isEmpty() ? item.getMemo() : "-"));
 

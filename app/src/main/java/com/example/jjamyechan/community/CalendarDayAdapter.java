@@ -80,6 +80,7 @@ public class CalendarDayAdapter extends RecyclerView.Adapter<CalendarDayAdapter.
             if (allScheduleList != null && !fullDateStr.isEmpty()) {
                 int unitColor = ContextCompat.getColor(holder.itemView.getContext(), R.color.forest_500);
                 int personalColor = ContextCompat.getColor(holder.itemView.getContext(), R.color.personal);
+                int specialColor = ContextCompat.getColor(holder.itemView.getContext(), R.color.forest_700);
 
                 List<Integer> unitDotList = new ArrayList<>();
                 List<Integer> personalDotList = new ArrayList<>();
@@ -89,6 +90,7 @@ public class CalendarDayAdapter extends RecyclerView.Adapter<CalendarDayAdapter.
                         String type = item.getType();
                         if ("부대".equals(type)) unitDotList.add(unitColor);
                         else if ("개인".equals(type)) personalDotList.add(personalColor);
+                        else if ("특수".equals(type)) unitDotList.add(0, specialColor);   // 진급일·전역일은 맨 앞에
                         else if ("휴가".equals(type)) hasVacation = true;
                     }
                 }

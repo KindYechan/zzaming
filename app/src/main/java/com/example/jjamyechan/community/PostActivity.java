@@ -68,6 +68,8 @@ public class PostActivity extends AppCompatActivity {
             return insets;
         });
 
+        showUnitName();
+
         String passedMemberType = getIntent().getStringExtra("memberType");
         if (passedMemberType != null) {
             memberType = passedMemberType;
@@ -243,5 +245,31 @@ public class PostActivity extends AppCompatActivity {
         binding.filterNotice.setSelected("공지".equals(currentCategory));
         binding.filterFree.setSelected("자유".equals(currentCategory));
         binding.filterQuestion.setSelected("질문".equals(currentCategory));
+    }
+
+    // 게시판 위 작은 글자: 가입한 행정반 이름 (행정반 화면 제목과 같은 규칙: 호칭이 있으면 호칭, 없으면 부대 이름)
+    private void showUnitName() {
+        com.example.jjamyechan.User user = com.example.jjamyechan.UserManager.getCurrentUser();
+        if (user == null || user.getUnitCode() == null) {
+            binding.tvPostUnit.setText("");
+            return;
+        }
+        DataProvider.units().getUnit(user.getUnitCode(), new com.example.jjamyechan.data.DataCallback<com.example.jjamyechan.AdminRoon>() {
+            @Override
+            public void onSuccess(com.example.jjamyechan.AdminRoon unit) {
+                if (isFinishing() || isDestroyed()) return;
+                String name = unit.getNickname();
+                if (name == null || name.isEmpty()) {
+                    name = unit.getUnitName();
+                }
+                binding.tvPostUnit.setText(getString(R.string.unit_name, name));
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (isFinishing() || isDestroyed()) return;
+                binding.tvPostUnit.setText(user.getUnitCode());
+            }
+        });
     }
 }

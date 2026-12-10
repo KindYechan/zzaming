@@ -397,7 +397,7 @@ public class FirebaseCommunityRepository implements CommunityRepository {
                 str(doc, "content", ""),
                 str(doc, "authorUid", ""),
                 str(doc, "authorName", ""),
-                str(doc, "createdAt", ""),
+                timeText(doc),
                 new ArrayList<>(),
                 str(doc, "category", "자유")
         );
@@ -425,8 +425,23 @@ public class FirebaseCommunityRepository implements CommunityRepository {
                 str(doc, "authorUid", ""),
                 str(doc, "authorName", ""),
                 str(doc, "content", ""),
-                str(doc, "createdAt", "")
+                timeText(doc)
         );
+    }
+
+    // 글·댓글 시간 표시. 저장된 "방금 전" 글자 대신, 저장 시각(createdAtMillis)으로 매번 다시 계산해요
+    // 예) 30초 전 → "방금 전", 5분 전 → "5분 전", 3시간 전 → "3시간 전", 그보다 오래되면 "12.08"
+    private static String timeText(DocumentSnapshot doc) {
+        Long millis = doc.getLong("createdAtMillis");
+        if (millis == null) {
+            return str(doc, "createdAt", "");   // 예전 글은 저장된 글자 그대로
+        }
+        long diffMinutes = (System.currentTimeMillis() - millis) / 60000;
+        if (diffMinutes < 1) return "방금 전";
+        if (diffMinutes < 60) return diffMinutes + "분 전";
+        if (diffMinutes < 60 * 24) return (diffMinutes / 60) + "시간 전";
+        if (diffMinutes < 60 * 24 * 7) return (diffMinutes / (60 * 24)) + "일 전";
+        return new java.text.SimpleDateFormat("MM.dd", java.util.Locale.KOREA).format(new java.util.Date(millis));
     }
 
     private static String str(DocumentSnapshot doc, String field, String def) {
