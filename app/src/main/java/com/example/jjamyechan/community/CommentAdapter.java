@@ -9,6 +9,8 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.jjamyechan.User;
+import com.example.jjamyechan.UserManager;
 import com.example.jjamyechan.databinding.ItemCommentBinding;
 import com.example.jjamyechan.community.model.Comment;
 
@@ -46,6 +48,7 @@ public class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.CommentV
     @Override
     public void onBindViewHolder(@NonNull CommentViewHolder holder, int position) {
         Comment comment = commentList.get(position);
+        User currentUser = UserManager.getCurrentUser();
         holder.binding.tvCommentAuthor.setText(comment.getAuthorName());
         holder.binding.tvCommentTime.setText(comment.getCreatedAt());
         holder.binding.tvCommentBody.setText(comment.getContent());
@@ -55,7 +58,7 @@ public class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.CommentV
         }
 
         // [삭제 권한] 본인(김병장)이 작성한 댓글인 경우에만 삭제 버튼 노출
-        boolean isMyComment = "김병장".equals(comment.getAuthorName());
+        boolean isMyComment = currentUser.getName().equals(comment.getAuthorName());
         holder.binding.btnDeleteComment.setVisibility(isMyComment ? View.VISIBLE : View.GONE);
 
         holder.binding.btnDeleteComment.setOnClickListener(v -> {
