@@ -69,4 +69,6 @@ public interface CommunityRepository {
     void addCommentToPost(String postId, Comment comment, OnCompleteListener listener);
 
     void deleteCommentFromPost(String postId, String commentId, OnCompleteListener listener);
+
+    void deleteSchedules(List<ScheduleItem> schedules, OnCompleteListener listener);
 }

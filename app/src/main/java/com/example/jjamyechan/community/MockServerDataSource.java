@@ -650,4 +650,19 @@ public class MockServerDataSource implements CommunityRepository {
         }
         editor.apply();
     }
+
+    @Override
+    public void deleteSchedules(List<ScheduleItem> schedules, OnCompleteListener listener) {
+        if (schedules != null) {
+            for (ScheduleItem target : schedules) {
+                if (target != null && target.getId() != null) {
+                    serverUnitSchedules.removeIf(item -> target.getId().equals(item.getId()));
+                }
+            }
+            saveSchedulesToPrefs();
+        }
+        mainHandler.post(() -> {
+            if (listener != null) listener.onSuccess();
+        });
+    }
 }

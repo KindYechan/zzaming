@@ -357,6 +357,35 @@ public class FirebaseCommunityRepository implements CommunityRepository {
                 });
     }
 
+    @Override
+    public void deleteSchedules(List<ScheduleItem> schedules, OnCompleteListener listener) {
+        if (schedules == null || schedules.isEmpty()) {
+            if (listener != null) listener.onSuccess();
+            return;
+        }
+
+        WriteBatch batch = db.batch();
+        for (ScheduleItem schedule : schedules) {
+            if (schedule == null || schedule.getId() == null || schedule.getId().isEmpty()) {
+                continue;
+            }
+            CollectionReference targetCol = "부대".equals(schedule.getType())
+                    ? unitSchedulesCol()
+                    : personalSchedulesCol();
+            batch.delete(targetCol.document(schedule.getId()));
+        }
+
+        batch.commit()
+                .addOnSuccessListener(unused -> {
+                    if (listener != null) listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onFailure(e);
+                });
+    }
+
+
+
     // ───────── 경로 헬퍼 ─────────
 
     private String currentUnitCode() {

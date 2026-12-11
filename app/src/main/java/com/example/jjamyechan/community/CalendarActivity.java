@@ -1292,11 +1292,24 @@ public class CalendarActivity extends AppCompatActivity {
                     .setTitle("일정 삭제")
                     .setMessage("정말로 이 일정을 삭제하시겠습니까?")
                     .setPositiveButton("삭제", (confirmDialog, which) -> {
-                        // 여러 날 일정이면 기간 전체를 지워요
-                        allScheduleList.removeAll(sameGroup(item));
-                        Toast.makeText(this, "일정이 삭제되었습니다.", Toast.LENGTH_SHORT).show();
-                        updateCalendarView();
-                        dialog.dismiss();
+                        List<ScheduleItem> group = sameGroup(item);
+                        dialogBinding.btnDeleteSchedule.setEnabled(false);
+
+                        DataProvider.community().deleteSchedules(group, new CommunityRepository.OnCompleteListener() {
+                            @Override
+                            public void onSuccess() {
+                                allScheduleList.removeAll(group);
+                                Toast.makeText(CalendarActivity.this, "일정이 삭제되었습니다.", Toast.LENGTH_SHORT).show();
+                                updateCalendarView();
+                                dialog.dismiss();
+                            }
+
+                            @Override
+                            public void onFailure(Exception e) {
+                                dialogBinding.btnDeleteSchedule.setEnabled(true);
+                                Toast.makeText(CalendarActivity.this, "일정 삭제에 실패했습니다.", Toast.LENGTH_SHORT).show();
+                            }
+                        });
                     })
                     .setNegativeButton("취소", null)
                     .show();
