@@ -41,17 +41,15 @@ public class PostActivity extends AppCompatActivity {
     // 새 글 작성 수신 런처
     private final ActivityResultLauncher<Intent> composeLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK) {
-                    loadPostsFromServer();
-                }
+                // 글을 안 올리고 닫아도 목록은 다시 불러와요
+                loadPostsFromServer();
             });
 
     // 게시글 상세 & 삭제 수신 런처
     private final ActivityResultLauncher<Intent> detailLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK) {
-                    loadPostsFromServer();
-                }
+                // 휴대폰 뒤로가기로 나와도(RESULT_CANCELED) 댓글·좋아요가 바뀌었을 수 있으니 항상 다시 불러와요
+                loadPostsFromServer();
             });
 
     @Override
@@ -150,6 +148,9 @@ public class PostActivity extends AppCompatActivity {
             intent.putExtra("postAuthorUid", post.getAuthorUid());
             intent.putExtra("postTime", post.getCreatedAt());
             intent.putExtra("memberType", memberType);
+            // 좋아요 수와 "내가 눌렀는지" (누른 사람 목록에 내 id 가 있으면 true)
+            intent.putExtra("postLikes", post.getLikes());
+            intent.putExtra("postLiked", post.getLikedBy().contains(DataProvider.community().getCurrentUser().getId()));
 
             if (post.getComments() != null) {
                 intent.putExtra("postComments", (java.io.Serializable) post.getComments());

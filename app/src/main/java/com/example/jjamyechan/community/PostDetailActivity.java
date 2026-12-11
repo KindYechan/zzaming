@@ -42,26 +42,16 @@ public class PostDetailActivity extends AppCompatActivity {
         String author = intent.getStringExtra("postAuthor");
         String time = intent.getStringExtra("postTime");
 
-        // 전달받은 기존 댓글 또는 서버 동기화 댓글 수신
+        // 목록에서 받아 온 댓글로 먼저 바로 보여 주고, 아래에서 서버의 최신 댓글로 다시 채워요
         Serializable passedCommentsObj = intent.getSerializableExtra("postComments");
         if (passedCommentsObj instanceof List) {
             commentList.clear();
             commentList.addAll((List<Comment>) passedCommentsObj);
-        } else {
-            DataProvider.community().fetchCommentsForPost(postId, new CommunityRepository.OnCommentLoadListener() {
-                @Override
-                public void onSuccess(List<Comment> comments) {
-                    commentList.clear();
-                    if (comments != null) {
-                        commentList.addAll(comments);
-                    }
-                    binding.tvCommentTotal.setText(String.valueOf(commentList.size()));
-                }
-
-                @Override
-                public void onFailure(Exception e) {}
-            });
         }
+
+        // 좋아요 수와 내가 눌렀는지 (게시판 목록에서 받아 와요)
+        likeCount = intent.getIntExtra("postLikes", 0);
+        isLiked = intent.getBooleanExtra("postLiked", false);
 
         binding.tvPostTitle.setText(title != null ? title : "게시글 제목");
         binding.tvPostBody.setText(content != null ? content : "본문 내용");
@@ -127,18 +117,31 @@ public class PostDetailActivity extends AppCompatActivity {
         binding.btnLike.setText("좋아요 " + likeCount);
         updateLikeButtonUI();
 
+        // 누르면 화면을 먼저 바꾸고 서버에 "나(id)를 누른 사람 목록에 넣기/빼기"를 저장해요
+        // 저장에 실패하면 화면을 원래대로 되돌리고 알려 줘요
         binding.btnLike.setOnClickListener(v -> {
-            if (isLiked) {
-                isLiked = false;
-                likeCount--;
-                Toast.makeText(this, "좋아요를 취소했습니다.", Toast.LENGTH_SHORT).show();
-            } else {
-                isLiked = true;
-                likeCount++;
-                Toast.makeText(this, "좋아요를 눌렀습니다.", Toast.LENGTH_SHORT).show();
-            }
+            boolean nowLiked = !isLiked;
+            isLiked = nowLiked;
+            likeCount = Math.max(likeCount + (nowLiked ? 1 : -1), 0);
             updateLikeButtonUI();
-            DataProvider.community().updatePostLikes(postId, likeCount, null);
+            binding.btnLike.setEnabled(false);   // 저장 끝날 때까지 연타 방지
+
+            DataProvider.community().setPostLiked(postId, currentUser.getId(), nowLiked, likeCount,
+                    new CommunityRepository.OnCompleteListener() {
+                        @Override
+                        public void onSuccess() {
+                            binding.btnLike.setEnabled(true);
+                        }
+
+                        @Override
+                        public void onFailure(Exception e) {
+                            isLiked = !nowLiked;
+                            likeCount = Math.max(likeCount + (nowLiked ? -1 : 1), 0);
+                            updateLikeButtonUI();
+                            binding.btnLike.setEnabled(true);
+                            Toast.makeText(PostDetailActivity.this, "좋아요 저장에 실패했어요.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
         });
 
         // 댓글 리사이클러뷰 연결
@@ -154,7 +157,19 @@ public class PostDetailActivity extends AppCompatActivity {
                             commentList.remove(position);
                             commentAdapter.notifyItemRemoved(position);
                             binding.tvCommentTotal.setText(String.valueOf(commentList.size()));
-                            DataProvider.community().deleteCommentFromPost(postId, targetComment.getId(), null);
+                            DataProvider.community().deleteCommentFromPost(postId, targetComment.getId(), new CommunityRepository.OnCompleteListener() {
+                                
+                                public void onSuccess() {}
+
+                                // 서버에서 못 지웠으면 화면에 다시 돌려놓고 알려 줘요
+                                @Override
+                                public void onFailure(Exception e) {
+                                    commentList.add(Math.min(position, commentList.size()), targetComment);
+                                    commentAdapter.notifyDataSetChanged();
+                                    binding.tvCommentTotal.setText(String.valueOf(commentList.size()));
+                                    Toast.makeText(PostDetailActivity.this, "댓글 삭제에 실패했어요.", Toast.LENGTH_SHORT).show();
+                                }
+                            });
                             Toast.makeText(this, "댓글이 삭제되었습니다.", Toast.LENGTH_SHORT).show();
                         }
                     })
@@ -175,13 +190,49 @@ public class PostDetailActivity extends AppCompatActivity {
             }
 
             Comment newComment = new Comment("c_" + System.currentTimeMillis(), postId, currentUser.getId(), currentUser.getUserName(), commentText, "방금 전");
-            commentList.add(newComment);
-            commentAdapter.notifyItemInserted(commentList.size() - 1);
-            binding.tvCommentTotal.setText(String.valueOf(commentList.size()));
-            DataProvider.community().addCommentToPost(postId, newComment, null);
+            binding.btnSendComment.setEnabled(false);   // 저장 끝날 때까지 연타(중복 댓글) 방지
 
-            binding.inputComment.setText("");
-            Toast.makeText(this, "댓글이 등록되었습니다.", Toast.LENGTH_SHORT).show();
+            // 서버 저장이 끝난 뒤에 화면에 붙여요 → 실패하면 입력한 글을 그대로 두고 알려 줘요
+            DataProvider.community().addCommentToPost(postId, newComment, new CommunityRepository.OnCompleteListener() {
+                @Override
+                public void onSuccess() {
+                    // 서버에서 최신 댓글을 불러오는 중에 이미 들어왔을 수 있어서, 같은 id 가 없을 때만 붙여요
+                    boolean already = false;
+                    for (Comment c : commentList) {
+                        if (newComment.getId().equals(c.getId())) { already = true; break; }
+                    }
+                    if (!already) {
+                        commentList.add(newComment);
+                        commentAdapter.notifyItemInserted(commentList.size() - 1);
+                    }
+                    binding.tvCommentTotal.setText(String.valueOf(commentList.size()));
+                    binding.inputComment.setText("");
+                    binding.btnSendComment.setEnabled(true);
+                    Toast.makeText(PostDetailActivity.this, "댓글이 등록되었습니다.", Toast.LENGTH_SHORT).show();
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    binding.btnSendComment.setEnabled(true);
+                    Toast.makeText(PostDetailActivity.this, "댓글 저장에 실패했어요. 다시 시도해 주세요.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+
+        // 서버의 최신 댓글로 다시 채우기 (다른 사람이 단 댓글, 방금 단 댓글까지)
+        DataProvider.community().fetchCommentsForPost(postId, new CommunityRepository.OnCommentLoadListener() {
+            @Override
+            public void onSuccess(List<Comment> comments) {
+                commentList.clear();
+                if (comments != null) commentList.addAll(comments);
+                commentAdapter.notifyDataSetChanged();
+                binding.tvCommentTotal.setText(String.valueOf(commentList.size()));
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                // 못 불러오면 목록에서 받아 온 댓글을 그대로 보여 줘요
+            }
         });
     }
 

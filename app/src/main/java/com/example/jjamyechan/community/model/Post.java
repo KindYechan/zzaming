@@ -14,6 +14,7 @@ public class Post {
     private int likes = 0;
     private String category;         // 카테고리 ("공지", "자유", "질문", "마음의 편지")
     private long sendAtMillis = 0;   // 예약 전송 시각 (마음의 편지). 0이면 지금 바로 보내요
+    private List<String> likedBy = new ArrayList<>();   // 좋아요 누른 사람 id 목록 (나갔다 와도 내가 눌렀는지 알 수 있게)
 
     // 기본 생성자
     public Post() {
@@ -119,5 +120,13 @@ public class Post {
 
     public void setSendAtMillis(long sendAtMillis) {
         this.sendAtMillis = sendAtMillis;
+    }
+
+    public List<String> getLikedBy() {
+        return likedBy;
+    }
+
+    public void setLikedBy(List<String> likedBy) {
+        this.likedBy = (likedBy != null) ? likedBy : new ArrayList<>();
     }
 }

@@ -134,14 +134,15 @@
     <string name="letter_pick_first">보낼 날짜와 시간을 먼저 골라주세요</string>
     <string name="letter_pick_future">지금보다 나중 시각을 골라주세요</string>
     <string name="letter_sent">익명 마음의 편지가 접수되었습니다.</string>
-    <string name="letter_scheduled">마음의 편지를 예약했어요. %1$s에 전달돼요.</string>
+    <string name="letter_scheduled">마음의 편지를 예약했어요. \n%1$s에 전달돼요.</string>
     <string name="letter_send_failed">마음의 편지 접수에 실패했습니다.</string>
     <string name="unit_name">%1$s 행정반</string>
 
 
     <!-- 실제 데이터로 채울 때 쓰는 글자 -->
     <string name="room_unread_count_format">%1$d건</string>
-    <string name="room_board_sub_format">글 %1$d개</string>
+    <!-- 마음의 편지도 글이라 전체 글 수를 보이면 편지 수가 드러나요 → 공지 수만 보여 줘요 -->
+    <string name="room_board_sub_format">공지 %1$d개</string>
     <!-- getString(R.string.room_promotion_sub_format, "상병", 46) → "상병까지 D-46" -->
     <string name="room_promotion_sub_format">%1$s까지 D-%2$d</string>
     <string name="room_promotion_sub_discharge">전역까지 D-%1$d</string>
