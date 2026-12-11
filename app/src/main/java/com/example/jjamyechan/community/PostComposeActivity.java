@@ -132,6 +132,7 @@ public class PostComposeActivity extends AppCompatActivity {
                     selectedCategory
             );
 
+            binding.btnPublishPost.setEnabled(false);   // 저장 끝날 때까지 연타(같은 글 여러 개) 방지
             DataProvider.community().publishPost(newPost, new CommunityRepository.OnCompleteListener() {
                 @Override
                 public void onSuccess() {
@@ -148,6 +149,7 @@ public class PostComposeActivity extends AppCompatActivity {
 
                 @Override
                 public void onFailure(Exception e) {
+                    binding.btnPublishPost.setEnabled(true);
                     Toast.makeText(PostComposeActivity.this, "게시글 작성에 실패했습니다.", Toast.LENGTH_SHORT).show();
                 }
             });

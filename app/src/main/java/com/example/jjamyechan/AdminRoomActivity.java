@@ -541,7 +541,7 @@ public class AdminRoomActivity extends AppCompatActivity {
         });
     }
 
-    // ───────────── 게시판: 공지 수 + 글 수 ─────────────
+    // ───────────── 게시판: 공지 수 (전체 글 수는 마음의 편지 수가 드러나서 안 보여요) ─────────────
 
     private void showBoardInfo() {
         DataProvider.community().fetchServerPosts(new CommunityRepository.OnPostLoadListener() {
@@ -556,7 +556,7 @@ public class AdminRoomActivity extends AppCompatActivity {
                 }
                 // 누가 무엇을 읽었는지는 아직 저장하지 않아서, "미확인"이 아니라 공지 전체 수예요
                 binding.tvUnreadCount.setText(getString(R.string.room_unread_count_format, noticeCount));
-                binding.tvBoardSub.setText(getString(R.string.room_board_sub_format, postList.size()));
+                binding.tvBoardSub.setText(getString(R.string.room_board_sub_format, noticeCount));
             }
 
             @Override

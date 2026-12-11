@@ -257,6 +257,42 @@ public class FirebaseCommunityRepository implements CommunityRepository {
                 });
     }
 
+    // 내 좋아요 누르기/취소
+    // 여러 사람이 동시에 눌러도 숫자가 꼬이지 않게, 트랜잭션으로 "최신 글을 읽고 → 목록 고치고 → 저장"을 한 번에 해요
+    // 좋아요 수는 누른 사람 목록의 길이로 다시 계산해서, 같은 사람이 두 번 세어지지 않아요
+    @Override
+    public void setPostLiked(String postId, String userId, boolean liked, int newLikes, OnCompleteListener listener) {
+        if (postId == null || postId.isEmpty() || userId == null || userId.isEmpty()) {
+            if (listener != null) listener.onSuccess();
+            return;
+        }
+        DocumentReference postRef = postsCol().document(postId);
+        db.runTransaction(transaction -> {
+                    DocumentSnapshot snap = transaction.get(postRef);
+                    List<String> ids = new ArrayList<>();
+                    Object saved = snap.get("likedBy");
+                    if (saved instanceof List) {
+                        for (Object id : (List<?>) saved) {
+                            if (id != null) ids.add(id.toString());
+                        }
+                    }
+                    ids.remove(userId);
+                    if (liked) ids.add(userId);
+
+                    Map<String, Object> changes = new HashMap<>();
+                    changes.put("likedBy", ids);
+                    changes.put("likes", ids.size());
+                    transaction.update(postRef, changes);
+                    return null;
+                })
+                .addOnSuccessListener(unused -> {
+                    if (listener != null) listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    if (listener != null) listener.onFailure(e);
+                });
+    }
+
     // ───────── 댓글 ─────────
 
     @Override
@@ -394,6 +430,7 @@ public class FirebaseCommunityRepository implements CommunityRepository {
         long sendAt = post.getSendAtMillis() > 0 ? post.getSendAtMillis() : System.currentTimeMillis();
         map.put("createdAtMillis", sendAt);
         map.put("likes", post.getLikes());
+        map.put("likedBy", post.getLikedBy());
         map.put("category", post.getCategory());
         return map;
     }
@@ -411,6 +448,15 @@ public class FirebaseCommunityRepository implements CommunityRepository {
         );
         Long likes = doc.getLong("likes");
         post.setLikes(likes != null ? likes.intValue() : 0);
+        // 좋아요 누른 사람 목록 (예전 글엔 없을 수 있어요)
+        Object likedBy = doc.get("likedBy");
+        if (likedBy instanceof List) {
+            List<String> ids = new ArrayList<>();
+            for (Object id : (List<?>) likedBy) {
+                if (id != null) ids.add(id.toString());
+            }
+            post.setLikedBy(ids);
+        }
         return post;
     }
 

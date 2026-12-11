@@ -6,7 +6,7 @@
       상단바            ← include (layout_top_bar.xml)
       스크롤 영역        ← weight=1 이라 상단바·하단탭을 뺀 나머지 공간을 모두 차지
           ① 전역일 카드      card_discharge
-          ② 오늘의 식단 카드  card_meal
+          (② 오늘의 식단 카드는 식단 기능을 빼면서 삭제했어요)
           ③ 월급 | 적금 카드  card_salary / card_saving
           ④ 이번 주 캘린더    card_schedule
           ⑤ 퀘스트 카드      card_quest
@@ -217,109 +217,6 @@
                     android:max="1000"
                     android:progress="143"
                     android:progressDrawable="@drawable/progress_promotion" />
-            </LinearLayout>
-
-            <!-- ───────────── ② 오늘의 식단 카드 ───────────── -->
-            <LinearLayout
-                android:id="@+id/card_meal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/card_gap"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="@dimen/card_padding">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="@dimen/label_icon_box"
-                    android:layout_height="@dimen/label_icon_box"
-                    android:background="@drawable/bg_label_icon"
-                    android:importantForAccessibility="no"
-                    android:padding="5.5dp"
-                    android:src="@drawable/ic_board"
-                    app:tint="@color/label_icon_tint" />
-
-                <TextView
-                    style="@style/JjamText.CardLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/home_meal_title" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
-
-                <LinearLayout
-                    android:id="@+id/btn_meal_setup"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="4dp">
-    
-                    <TextView
-                        style="@style/JjamText.Link"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/action_setup" />
-    
-                    <ImageView
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        app:tint="@color/text_hint" />
-                </LinearLayout>
-                </LinearLayout>
-
-                <!-- 식단이 없을 때 보여주는 안내 (식단이 있으면 Java에서 GONE 처리) -->
-                <LinearLayout
-                    android:id="@+id/layout_meal_empty"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_soft_box"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <ImageView
-                        android:layout_width="42dp"
-                        android:layout_height="34dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_tray" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="13dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/JjamText.BodyBold"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/home_meal_empty_title" />
-
-                        <TextView
-                            style="@style/JjamText.Caption"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/home_meal_empty_desc" />
-                    </LinearLayout>
-                </LinearLayout>
             </LinearLayout>
 
             <!-- ───────────── ③ 월급 | 적금 (반반 나누기: width=0dp + weight=1) ───────────── -->

@@ -39,6 +39,9 @@ public class CalendarActivity extends AppCompatActivity {
 
     private ActivityCalendarBinding binding;
     private BottomSheetBehavior<View> bottomSheetBehavior;
+    // 시트가 접혔을 때 목록 아래 여백. 시트는 화면 전체 높이인데 아래쪽만 보이니까,
+    // 가려진 만큼 여백을 줘야 마지막 일정까지 스크롤돼요 (updateSheetPeek 에서 계산)
+    private int collapsedListPaddingPx = 0;
     private List<ScheduleItem> scheduleList = new ArrayList<>();
     private List<ScheduleItem> allScheduleList = new ArrayList<>();
     private Calendar currentCalendar;
@@ -85,12 +88,18 @@ public class CalendarActivity extends AppCompatActivity {
         bottomSheetBehavior = BottomSheetBehavior.from(binding.scheduleSheet.getRoot());
         bottomSheetBehavior.setFitToContents(true);
 
-        int peekHeightPx = (int) (380 * getResources().getDisplayMetrics().density);
-        bottomSheetBehavior.setPeekHeight(peekHeightPx);
-
-        int calculatedPaddingPx = (int) (432 * getResources().getDisplayMetrics().density);
+        // 시트가 접혔을 때 높이는 고정값(380dp)이 아니라 "달력 아래 남은 공간"으로 계산해요
+        // → 화면이 작거나 6주짜리 달이어도 일정 목록이 달력 아랫줄을 가리지 않아요
+        bottomSheetBehavior.setPeekHeight((int) (380 * getResources().getDisplayMetrics().density));
         binding.scheduleSheet.rvSchedules.setClipToPadding(false);
-        binding.scheduleSheet.rvSchedules.setPadding(0, 0, 0, calculatedPaddingPx);
+        binding.scheduleSheet.rvSchedules.setPadding(0, 0, 0, collapsedListPaddingPx);
+        // 달력 줄 수(5주/6주)나 화면 크기가 바뀌면 다시 계산
+        binding.rvCalendarDays.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) binding.calendarContent.post(this::updateSheetPeek);
+        });
+        binding.calendarContent.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) binding.calendarContent.post(this::updateSheetPeek);
+        });
 
         binding.scheduleSheet.btnScheduleHandle.setOnClickListener(v -> toggleScheduleSheet());
 
@@ -105,9 +114,8 @@ public class CalendarActivity extends AppCompatActivity {
                     binding.dimOverlay.setVisibility(View.GONE);
                     binding.scheduleSheet.btnAddSchedule.setVisibility(View.GONE);
 
-                    int calculatedPaddingPx = (int) (300 * getResources().getDisplayMetrics().density);
                     binding.scheduleSheet.rvSchedules.setClipToPadding(false);
-                    binding.scheduleSheet.rvSchedules.setPadding(0, 0, 0, calculatedPaddingPx);
+                    binding.scheduleSheet.rvSchedules.setPadding(0, 0, 0, collapsedListPaddingPx);
                 }
             }
 
@@ -767,6 +775,31 @@ public class CalendarActivity extends AppCompatActivity {
     /**
      * 일정 바텀시트 접기/펼치기 토글 메서드
      */
+    // 접힌 시트 높이 = 화면 아래쪽에서 달력 마지막 줄 바로 아래까지
+    // (너무 작아지면 목록이 안 보이니 최소 120dp는 남겨요)
+    private void updateSheetPeek() {
+        if (binding == null || bottomSheetBehavior == null) return;
+        int contentHeight = binding.calendarContent.getHeight();
+        if (contentHeight == 0 || binding.rvCalendarDays.getHeight() == 0) return;
+
+        int[] gridPos = new int[2];
+        int[] contentPos = new int[2];
+        binding.rvCalendarDays.getLocationInWindow(gridPos);
+        binding.calendarContent.getLocationInWindow(contentPos);
+        int gridBottom = gridPos[1] - contentPos[1] + binding.rvCalendarDays.getHeight();
+
+        float density = getResources().getDisplayMetrics().density;
+        int gap = (int) (8 * density);
+        int minPeek = (int) (120 * density);
+        int peek = Math.max(contentHeight - gridBottom - gap, minPeek);
+
+        bottomSheetBehavior.setPeekHeight(peek);
+        collapsedListPaddingPx = Math.max(contentHeight - peek, 0);
+        if (bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
+            binding.scheduleSheet.rvSchedules.setPadding(0, 0, 0, collapsedListPaddingPx);
+        }
+    }
+
     private void toggleScheduleSheet() {
         if (bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
             bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
@@ -1125,6 +1158,14 @@ public class CalendarActivity extends AppCompatActivity {
                 dialogBinding.btnEditMode.setVisibility(View.VISIBLE);
             }
         });
+
+        // 수정할 때도 시간은 키보드 대신 시간 선택 창으로 (일정 추가 창과 같은 방식)
+        dialogBinding.inputDetailStartTime.setFocusable(false);
+        dialogBinding.inputDetailStartTime.setClickable(true);
+        dialogBinding.inputDetailStartTime.setOnClickListener(v -> showSpinnerTimePickerDialog(dialogBinding.inputDetailStartTime, "09:00"));
+        dialogBinding.inputDetailEndTime.setFocusable(false);
+        dialogBinding.inputDetailEndTime.setClickable(true);
+        dialogBinding.inputDetailEndTime.setOnClickListener(v -> showSpinnerTimePickerDialog(dialogBinding.inputDetailEndTime, "18:00"));
 
         dialogBinding.btnCloseDetail.setOnClickListener(v -> dialog.dismiss());
 

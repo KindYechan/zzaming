@@ -57,6 +57,12 @@ public interface CommunityRepository {
 
     void updatePostLikes(String postId, int newLikes, OnCompleteListener listener);
 
+    // 내 좋아요 누르기/취소. 누른 사람 목록(likedBy)에 내 id 를 넣고 빼고, 좋아요 수는 그 목록 길이로 맞춰요
+    // (기본 구현은 예전 방식: 숫자만 저장. Firebase 저장소에서 제대로 구현해요)
+    default void setPostLiked(String postId, String userId, boolean liked, int newLikes, OnCompleteListener listener) {
+        updatePostLikes(postId, newLikes, listener);
+    }
+
     // ───────── 댓글 ─────────
     void fetchCommentsForPost(String postId, OnCommentLoadListener listener);
 
