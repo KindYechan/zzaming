@@ -90,7 +90,7 @@ public class WeeklyScheduleWidgetController {
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
 
-        // +n개 일정 버튼 클릭 시 캘린더 해당 날짜 및 '부대' 탭 자동 선택 이동
+        // +n개 일정 버튼 클릭 시 캘린더 해당 날짜로 이동 (탭은 "전체" 그대로 — 개인·휴가 일정도 같이 보이게)
         binding.tvTodayScheduleMore.setOnClickListener(v -> {
             Intent intent = new Intent(activity, CalendarActivity.class);
             String memberType = UserManager.canManageUnit() ? "간부" : "병사";
@@ -109,7 +109,6 @@ public class WeeklyScheduleWidgetController {
             }
 
             intent.putExtra("targetDate", selectedFullDate);
-            intent.putExtra("targetFilter", "UNIT");
             activity.startActivity(intent);
         });
 
@@ -236,8 +235,11 @@ public class WeeklyScheduleWidgetController {
                 binding.dotWeekThu3, binding.dotWeekFri3, binding.dotWeekSat3, binding.dotWeekSun3
         };
 
+        // 점 색은 일정 목록의 왼쪽 색 막대와 같게: 부대 초록, 개인 빨강, 휴가 노랑, 진급일·전역일 남색
         int unitColor = ContextCompat.getColor(activity, R.color.forest_500);
         int personalColor = ContextCompat.getColor(activity, R.color.personal);
+        int vacationColor = ContextCompat.getColor(activity, R.color.vacation);
+        int specialColor = ContextCompat.getColor(activity, R.color.special_schedule);
 
         for (int i = 0; i < 7; i++) {
             String dateStr = weekDates[i];
@@ -249,8 +251,13 @@ public class WeeklyScheduleWidgetController {
 
                 for (ScheduleItem item : unitSchedules) {
                     if (dateStr.equals(item.getDate())) {
-                        if ("부대".equals(item.getType())) {
+                        String type = (item.getType() != null) ? item.getType() : "";
+                        if ("부대".equals(type)) {
                             unitList.add(unitColor);
+                        } else if ("휴가".equals(type)) {
+                            personalList.add(vacationColor);
+                        } else if ("특수".equals(type)) {
+                            unitList.add(0, specialColor);   // 진급일·전역일은 맨 앞에
                         } else {
                             personalList.add(personalColor);
                         }
@@ -302,6 +309,13 @@ public class WeeklyScheduleWidgetController {
                 matchedItems.add(item);
             }
         }
+
+        // 같은 날 안에서는 시작 시간이 빠른 순서로 (시간 없는 종일 일정이 맨 앞)
+        matchedItems.sort((a, b) -> {
+            String ta = (a.getStartTime() != null) ? a.getStartTime() : "";
+            String tb = (b.getStartTime() != null) ? b.getStartTime() : "";
+            return ta.compareTo(tb);
+        });
 
         if (!matchedItems.isEmpty()) {
             ScheduleItem firstItem = matchedItems.get(0);

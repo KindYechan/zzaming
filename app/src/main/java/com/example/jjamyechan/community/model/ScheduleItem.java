@@ -10,6 +10,10 @@ public class ScheduleItem {
     private String type;      // 일정 유형 (예: "개인", "부대", "휴가")
     private String memo;      // 메모/비고 (예: "방한용품 착용")
 
+    // 여러 날 일정(하루에 한 건씩 저장돼요)을 목록에 한 줄로 묶어 보여 줄 때만 쓰는 값. 서버에는 저장하지 않아요
+    private transient String rangeEndDate = null;   // 마지막 날 (예: "2025-04-02")
+    private transient int rangeDays = 1;            // 며칠짜리인지
+
     public ScheduleItem() {}
 
     public ScheduleItem(String id, String date, String title, String startTime, String endTime, String location, String type, String memo) {
@@ -102,5 +106,23 @@ public class ScheduleItem {
 
     public void setMemo(String memo) {
         this.memo = memo;
+    }
+
+    public String getRangeEndDate() {
+        return rangeEndDate;
+    }
+
+    public int getRangeDays() {
+        return rangeDays;
+    }
+
+    // 묶음 정보 넣기 (하루짜리면 end = null, days = 1)
+    public void setRange(String rangeEndDate, int rangeDays) {
+        this.rangeEndDate = rangeEndDate;
+        this.rangeDays = rangeDays;
+    }
+
+    public boolean isMultiDay() {
+        return rangeDays > 1 && rangeEndDate != null;
     }
 }

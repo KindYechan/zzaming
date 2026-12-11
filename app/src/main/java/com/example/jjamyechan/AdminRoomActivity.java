@@ -393,6 +393,12 @@ public class AdminRoomActivity extends AppCompatActivity {
                         todayList.add(item);
                     }
                 }
+                // 추가한 순서가 아니라 시작 시간이 빠른 순서로 (시간 없는 종일 일정이 맨 앞)
+                todayList.sort((a, b) -> {
+                    String ta = (a.getStartTime() != null) ? a.getStartTime() : "";
+                    String tb = (b.getStartTime() != null) ? b.getStartTime() : "";
+                    return ta.compareTo(tb);
+                });
                 bindTodaySchedules(todayList);
             }
 

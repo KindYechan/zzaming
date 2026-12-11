@@ -182,7 +182,13 @@ public class ScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 String year = item.getDate().substring(0, 4);
                 String thisYear = String.valueOf(java.time.LocalDate.now().getYear());
                 String yearPrefix = year.equals(thisYear) ? "" : "'" + year.substring(2) + " ";
-                holder.binding.tvWeekdayTime.setText(yearPrefix + weekday + " " + startTime);
+                if (item.isMultiDay()) {
+                    // 여러 날 일정: 시간 대신 마지막 날을 보여 줘요 (예: "월 ~ 12.16")
+                    Date endDate = inputFormat.parse(item.getRangeEndDate());
+                    holder.binding.tvWeekdayTime.setText(yearPrefix + weekday + " ~ " + dateFormat.format(endDate));
+                } else {
+                    holder.binding.tvWeekdayTime.setText(yearPrefix + weekday + " " + startTime);
+                }
             } catch (Exception e) {
                 holder.binding.tvStartDate.setText(item.getDate());
                 holder.binding.tvWeekdayTime.setText(item.getTimeRange());
@@ -199,21 +205,26 @@ public class ScheduleAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         }
 
         holder.binding.tvVacationTitle.setText(item.getTitle());
-        holder.binding.tvVacationDurationBadge.setText("4일"); // 기간 뱃지
+        // 기간 뱃지: 여러 날 휴가는 실제 일수, 하루짜리는 1일
+        holder.binding.tvVacationDurationBadge.setText(item.getRangeDays() + "일");
 
         if (item.getDate() != null && item.getDate().contains("-")) {
             try {
                 SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.KOREA);
                 Date date = inputFormat.parse(item.getDate());
+                // 마지막 날 (하루짜리면 첫날과 같아요)
+                Date endDate = item.isMultiDay() ? inputFormat.parse(item.getRangeEndDate()) : date;
 
                 SimpleDateFormat dateFormat = new SimpleDateFormat("MM.dd", Locale.KOREA);
                 String startStr = dateFormat.format(date);
+                String endStr = dateFormat.format(endDate);
                 holder.binding.tvVacationStart.setText(startStr);
-                holder.binding.tvVacationEndSub.setText("~ " + startStr);
+                holder.binding.tvVacationEndSub.setText("~ " + endStr);
 
                 SimpleDateFormat dayFormat = new SimpleDateFormat("E", Locale.KOREA);
                 String weekday = dayFormat.format(date);
-                holder.binding.tvVacationFlowSub.setText(startStr + "(" + weekday + ") 출발 · 복귀 예정");
+                String endWeekday = dayFormat.format(endDate);
+                holder.binding.tvVacationFlowSub.setText(startStr + "(" + weekday + ") 출발 · " + endStr + "(" + endWeekday + ") 복귀 예정");
             } catch (Exception e) {
                 holder.binding.tvVacationStart.setText(item.getDate());
                 holder.binding.tvVacationEndSub.setText("~ " + item.getDate());

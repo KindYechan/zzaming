@@ -619,6 +619,28 @@ public class CalendarActivity extends AppCompatActivity {
     /**
      * 마스터 데이터(allScheduleList) 중 선택 날짜 일정을 최상단(1구역)에 두고 타임라인 순으로 재배열하는 메서드
      */
+    // 여러 날 일정 묶음 이름. 저장할 때 id 를 "sched_시각_순번"으로 만들어서, 뒤의 순번만 떼면 같은 묶음이에요
+    // 하루짜리 일정("sched_시각")이나 진급일·전역일 같은 일정은 null
+    private static String multiDayKey(ScheduleItem item) {
+        if (item == null || item.getId() == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(sched_\\d+)_\\d+$").matcher(item.getId());
+        return m.matches() ? m.group(1) : null;
+    }
+
+    // 같은 묶음의 일정들 (하루짜리면 자기 자신만)
+    private List<ScheduleItem> sameGroup(ScheduleItem item) {
+        List<ScheduleItem> result = new ArrayList<>();
+        String key = multiDayKey(item);
+        if (key == null) {
+            result.add(item);
+            return result;
+        }
+        for (ScheduleItem other : allScheduleList) {
+            if (key.equals(multiDayKey(other))) result.add(other);
+        }
+        return result;
+    }
+
     private List<ScheduleItem> filterSchedules(int year, int month) {
         List<ScheduleItem> selectedDateSchedules = new ArrayList<>(); // 1구역: 선택한 날짜 일정 (최상단)
         List<ScheduleItem> todaySchedules = new ArrayList<>();        // 2구역: 오늘 일정
@@ -631,6 +653,20 @@ public class CalendarActivity extends AppCompatActivity {
                 today.get(Calendar.YEAR), today.get(Calendar.MONTH) + 1, today.get(Calendar.DAY_OF_MONTH));
         String currentYM = String.format(Locale.KOREA, "%04d-%02d", year, month + 1);
 
+        // 여러 날 일정은 하루에 한 건씩 저장돼 있어요 (id: "sched_시각_0", "_1", ...)
+        // 목록에는 첫날 한 줄만 보여 주고, 그 줄에 "마지막 날"과 "며칠짜리"를 적어 둬요 (달력의 날짜별 점은 그대로)
+        java.util.Map<String, List<ScheduleItem>> groups = new java.util.HashMap<>();
+        for (ScheduleItem item : allScheduleList) {
+            String key = multiDayKey(item);
+            if (key == null || item.getDate() == null) continue;
+            List<ScheduleItem> group = groups.get(key);
+            if (group == null) {
+                group = new ArrayList<>();
+                groups.put(key, group);
+            }
+            group.add(item);
+        }
+
         for (ScheduleItem item : allScheduleList) {
             if (item.getDate() == null) continue;
 
@@ -642,13 +678,33 @@ public class CalendarActivity extends AppCompatActivity {
 
             if (!matchesType) continue;
 
-            if (selectedFullDate != null && !selectedFullDate.isEmpty() && item.getDate().equals(selectedFullDate)) {
+            // 이 일정이 묶음의 첫날인지 보고, 첫날이 아니면 건너뛰기
+            String start = item.getDate();
+            String end = item.getDate();
+            List<ScheduleItem> group = groups.get(multiDayKey(item));
+            if (group != null && group.size() > 1) {
+                for (ScheduleItem other : group) {
+                    if (other.getDate().compareTo(start) < 0) start = other.getDate();
+                    if (other.getDate().compareTo(end) > 0) end = other.getDate();
+                }
+                if (!item.getDate().equals(start)) continue;
+                item.setRange(end, group.size());
+            } else {
+                item.setRange(null, 1);
+            }
+
+            // 구역 나누기: 여러 날 일정은 기간 안에 선택한 날·오늘이 들어 있으면 그 구역으로
+            boolean coversSelected = selectedFullDate != null && !selectedFullDate.isEmpty()
+                    && selectedFullDate.compareTo(start) >= 0 && selectedFullDate.compareTo(end) <= 0;
+            boolean coversToday = todayStr.compareTo(start) >= 0 && todayStr.compareTo(end) <= 0;
+
+            if (coversSelected) {
                 selectedDateSchedules.add(item);
-            } else if (item.getDate().equals(todayStr)) {
+            } else if (coversToday) {
                 todaySchedules.add(item);
-            } else if (item.getDate().compareTo(todayStr) < 0) {
+            } else if (end.compareTo(todayStr) < 0) {
                 pastSchedules.add(item);
-            } else if (item.getDate().startsWith(currentYM)) {
+            } else if (start.startsWith(currentYM)) {
                 monthSchedules.add(item);
             } else {
                 futureSchedules.add(item);
@@ -1125,7 +1181,12 @@ public class CalendarActivity extends AppCompatActivity {
         if (timeRange == null || timeRange.isEmpty()) {
             timeRange = "종일";
         }
-        dialogBinding.tvReadTime.setText("일시: " + (item.getDate() != null ? item.getDate() : "") + " (" + timeRange + ")");
+        // 여러 날 일정이면 "2026-12-14 ~ 2026-12-16 (3일)"처럼 기간을 보여 줘요
+        String dateText = (item.getDate() != null ? item.getDate() : "");
+        if (item.isMultiDay()) {
+            dateText = dateText + " ~ " + item.getRangeEndDate() + " (" + item.getRangeDays() + "일)";
+        }
+        dialogBinding.tvReadTime.setText("일시: " + dateText + " (" + timeRange + ")");
         dialogBinding.tvReadLocation.setText("장소: " + (item.getLocation() != null && !item.getLocation().isEmpty() ? item.getLocation() : "-"));
         dialogBinding.tvReadMemo.setText("메모: " + (item.getMemo() != null && !item.getMemo().isEmpty() ? item.getMemo() : "-"));
 
@@ -1182,25 +1243,47 @@ public class CalendarActivity extends AppCompatActivity {
                 return;
             }
 
-            item.setTitle(newTitle);
-            item.setStartTime(newStart);
-            item.setEndTime(newEnd);
-            item.setLocation(newLocation);
-            item.setMemo(newMemo);
+            // 여러 날 일정은 목록에 한 줄로 묶여 있으니, 수정도 그 기간의 모든 날에 똑같이 적용해요
+            List<ScheduleItem> group = sameGroup(item);
+            for (ScheduleItem day : group) {
+                day.setTitle(newTitle);
+                day.setStartTime(newStart);
+                day.setEndTime(newEnd);
+                day.setLocation(newLocation);
+                day.setMemo(newMemo);
+            }
 
-            DataProvider.community().publishSchedule(item, new CommunityRepository.OnCompleteListener() {
-                @Override
-                public void onSuccess() {
-                    Toast.makeText(CalendarActivity.this, "일정 수정 사항이 저장되었습니다.", Toast.LENGTH_SHORT).show();
-                    updateCalendarView();
-                    dialog.dismiss();
-                }
+            dialogBinding.btnSaveSchedule.setEnabled(false);   // 저장 끝날 때까지 연타 방지
+            final int[] remaining = {group.size()};
+            final boolean[] failed = {false};
+            for (ScheduleItem day : group) {
+                DataProvider.community().publishSchedule(day, new CommunityRepository.OnCompleteListener() {
+                    @Override
+                    public void onSuccess() {
+                        finishOne();
+                    }
 
-                @Override
-                public void onFailure(Exception e) {
-                    Toast.makeText(CalendarActivity.this, "일정 수정 실패", Toast.LENGTH_SHORT).show();
-                }
-            });
+                    @Override
+                    public void onFailure(Exception e) {
+                        failed[0] = true;
+                        finishOne();
+                    }
+
+                    // 모든 날의 저장이 끝나면 한 번만 결과 알려 주기
+                    private void finishOne() {
+                        remaining[0]--;
+                        if (remaining[0] > 0) return;
+                        dialogBinding.btnSaveSchedule.setEnabled(true);
+                        if (failed[0]) {
+                            Toast.makeText(CalendarActivity.this, "일정 수정 실패", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        Toast.makeText(CalendarActivity.this, "일정 수정 사항이 저장되었습니다.", Toast.LENGTH_SHORT).show();
+                        updateCalendarView();
+                        dialog.dismiss();
+                    }
+                });
+            }
         });
 
         // 일정 삭제 (수정 모드 안에서만 노출)
@@ -1209,7 +1292,8 @@ public class CalendarActivity extends AppCompatActivity {
                     .setTitle("일정 삭제")
                     .setMessage("정말로 이 일정을 삭제하시겠습니까?")
                     .setPositiveButton("삭제", (confirmDialog, which) -> {
-                        allScheduleList.remove(item);
+                        // 여러 날 일정이면 기간 전체를 지워요
+                        allScheduleList.removeAll(sameGroup(item));
                         Toast.makeText(this, "일정이 삭제되었습니다.", Toast.LENGTH_SHORT).show();
                         updateCalendarView();
                         dialog.dismiss();
