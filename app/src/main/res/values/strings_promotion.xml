@@ -49,6 +49,9 @@
     <string name="promo_settings_title">진급 기준 설정</string>
     <string name="promo_back_to_calc">진급 계산기로 돌아가기</string>
     <string name="promo_save">저장</string>
+    <string name="promo_saving">저장 중…</string>
+    <string name="promo_saved">진급 기준을 저장했어요. 부대원 화면에도 바로 반영돼요.</string>
+    <string name="promo_save_failed">저장하지 못했어요. 인터넷 연결이나 권한을 확인해 주세요.</string>
     <string name="promo_mode_title">판정 방식</string>
     <string name="promo_mode_desc">부대 기준에 맞는 방식을 선택하세요</string>
     <string name="promo_mode_average">평균</string>

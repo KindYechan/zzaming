@@ -55,6 +55,35 @@ public class PromotionRuleManager {
         });
     }
 
+    /**
+     * 서버에서 최신 규칙을 다시 받아 오기 (진급 계산기를 열 때마다 호출).
+     * 간부가 다른 폰에서 기준을 바꿔도 바로 보이게 하려고 캐시를 무시하고 매번 읽어요.
+     * 실패하면(인터넷 끊김 등) 갖고 있던 규칙을 그대로 써서 화면이 기본 규칙으로 바뀌지 않게 해요.
+     */
+    public static void refresh(DataCallback<Void> callback) {
+        String unit = currentUnit();
+        DataProvider.promotionRules().loadRules(unit, new DataCallback<Map<String, PromotionRule>>() {
+            @Override
+            public void onSuccess(Map<String, PromotionRule> result) {
+                rules.clear();
+                if (result != null) {
+                    rules.putAll(result);
+                }
+                loadedUnit = unit;
+                loaded = true;
+                if (callback != null) callback.onSuccess(null);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (!Objects.equals(unit, loadedUnit)) {
+                    rules.clear();      // 다른 부대 규칙이 남아 있으면 쓰면 안 됨
+                }
+                if (callback != null) callback.onFailure(e);
+            }
+        });
+    }
+
     /** 다른 부대로 바뀌거나 로그아웃 시 캐시 초기화 */
     public static void invalidateCache() {
         loaded = false;
@@ -72,12 +101,40 @@ public class PromotionRuleManager {
         return rule;
     }
 
-    public static void saveRule(String rank, PromotionRule rule) {
+    /**
+     * 상병·병장 규칙을 함께 서버에 저장.
+     * 두 개 모두 서버 저장이 끝났을 때만 이 폰의 규칙도 바꾸고 성공을 알려요.
+     * 하나라도 실패하면 이 폰의 규칙은 그대로 두고 실패를 알려요 (저장된 것처럼 보이는 문제 방지).
+     */
+    public static void saveRules(PromotionRule corporal, PromotionRule sergeant, DataCallback<Void> callback) {
         String unit = currentUnit();
-        rules.put(rank, rule);
-        loadedUnit = unit;
-        loaded = true;
-        DataProvider.promotionRules().saveRule(unit, rank, rule, null);
+        final int[] remaining = {2};
+        final boolean[] failed = {false};
+
+        DataCallback<Void> each = new DataCallback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                if (failed[0]) return;
+                remaining[0]--;
+                if (remaining[0] == 0) {
+                    rules.put("corporal", corporal);
+                    rules.put("sergeant", sergeant);
+                    loadedUnit = unit;
+                    loaded = true;
+                    if (callback != null) callback.onSuccess(null);
+                }
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                if (failed[0]) return;   // 실패 알림은 한 번만
+                failed[0] = true;
+                if (callback != null) callback.onFailure(e);
+            }
+        };
+
+        DataProvider.promotionRules().saveRule(unit, "corporal", corporal, each);
+        DataProvider.promotionRules().saveRule(unit, "sergeant", sergeant, each);
     }
 
     // 기본 템플릿 (진급 기준 설정의 "기본 템플릿으로 되돌리기"에서도 사용)

@@ -69,8 +69,10 @@ public class PromotionActivity extends AppCompatActivity {
         loadAndDrawRule();
     }
 
+    // 열 때마다(처음 열 때, 설정 등 다른 화면에서 돌아올 때) 서버에서 최신 규칙을 받아 와요.
+    // 간부가 다른 폰에서 기준을 바꿔도 앱을 껐다 켤 필요 없이 바로 반영돼요.
     private void loadAndDrawRule() {
-        PromotionRuleManager.ensureLoaded(new DataCallback<Void>() {
+        PromotionRuleManager.refresh(new DataCallback<Void>() {
             @Override
             public void onSuccess(Void result) {
                 if (isFinishing() || isDestroyed()) return;

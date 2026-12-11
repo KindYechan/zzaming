@@ -3,6 +3,7 @@ package com.example.jjamyechan;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -10,6 +11,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.jjamyechan.data.DataCallback;
 import com.example.jjamyechan.databinding.ActivityPromotionSettingsBinding;
 import com.example.jjamyechan.databinding.ItemPromotionSettingBinding;
 import com.example.jjamyechan.databinding.SheetPromotionItemBinding;
@@ -79,11 +81,27 @@ public class PromotionSettingsActivity extends AppCompatActivity {
             drawRule();
         });
 
-        // 저장: 복사본을 원본 자리에 넣고 나가기
+        // 저장: 서버 저장이 끝난 걸 확인한 뒤에 나가기
+        // 실패하면 화면에 그대로 남아서 고친 내용을 잃지 않고 다시 저장할 수 있어요.
         binding.btnSave.setOnClickListener(v -> {
-            PromotionRuleManager.saveRule("corporal", editing.get("corporal"));
-            PromotionRuleManager.saveRule("sergeant", editing.get("sergeant"));
-            finish();
+            binding.btnSave.setEnabled(false);   // 두 번 눌러 중복 저장되는 것 방지
+            binding.btnSave.setText(R.string.promo_saving);
+            PromotionRuleManager.saveRules(editing.get("corporal"), editing.get("sergeant"), new DataCallback<Void>() {
+                @Override
+                public void onSuccess(Void result) {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(PromotionSettingsActivity.this, R.string.promo_saved, Toast.LENGTH_SHORT).show();
+                    finish();
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    if (isFinishing() || isDestroyed()) return;
+                    binding.btnSave.setEnabled(true);
+                    binding.btnSave.setText(R.string.promo_save);
+                    Toast.makeText(PromotionSettingsActivity.this, R.string.promo_save_failed, Toast.LENGTH_LONG).show();
+                }
+            });
         });
 
         drawRule();
