@@ -10,6 +10,11 @@
 
     <!-- 공통 -->
     <string name="action_notifications">지난 알림</string>
+    <string name="notif_kicker">행정반 전파사항</string>
+    <string name="notif_loading">불러오는 중…</string>
+    <string name="notif_empty">아직 받은 알림이 없어요</string>
+    <string name="notif_no_unit">행정반에 들어가면 전파사항이 여기에 쌓여요</string>
+    <string name="notif_failed">알림을 불러오지 못했어요</string>
     <string name="action_settings">설정</string>
 
     <!-- 하단 내비게이션 -->

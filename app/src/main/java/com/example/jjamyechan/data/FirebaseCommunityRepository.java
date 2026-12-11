@@ -133,7 +133,13 @@ public class FirebaseCommunityRepository implements CommunityRepository {
                     List<Post> posts = new ArrayList<>();
                     List<Task<QuerySnapshot>> commentTasks = new ArrayList<>();
 
+                    long now = System.currentTimeMillis();
                     for (QueryDocumentSnapshot doc : postSnapshots) {
+                        // 예약 전송 시각이 아직 안 된 글(마음의 편지)은 건너뛰어요
+                        Long sendAt = doc.getLong("createdAtMillis");
+                        if (sendAt != null && sendAt > now) {
+                            continue;
+                        }
                         Post post = postFromDoc(doc);
                         posts.add(post);
                         commentTasks.add(
@@ -384,7 +390,9 @@ public class FirebaseCommunityRepository implements CommunityRepository {
         map.put("authorUid", post.getAuthorUid());
         map.put("authorName", post.getAuthorName());
         map.put("createdAt", post.getCreatedAt());
-        map.put("createdAtMillis", System.currentTimeMillis());
+        // 예약 전송한 글(마음의 편지)은 보낼 시각을 저장 시각으로 써요 → 그 시각 전에는 목록에 안 보이고, 쓴 시각도 드러나지 않아요
+        long sendAt = post.getSendAtMillis() > 0 ? post.getSendAtMillis() : System.currentTimeMillis();
+        map.put("createdAtMillis", sendAt);
         map.put("likes", post.getLikes());
         map.put("category", post.getCategory());
         return map;

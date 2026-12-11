@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 퀘스트 체크 동그라미 (완료 상태): 퀘스트 화면 체크박스(quest_checkbox)의 체크 모양과 같게 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/quest_brand" />
+        </shape>
+    </item>
+    <item
+        android:width="16dp"
+        android:height="16dp"
+        android:drawable="@drawable/quest_icon_check"
+        android:gravity="center" />
+</layer-list>

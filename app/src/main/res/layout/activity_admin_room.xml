@@ -352,6 +352,7 @@
 
                 <!-- 오늘의 대표 퀘스트 -->
                 <LinearLayout
+                    android:id="@+id/row_room_quest"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="9dp"

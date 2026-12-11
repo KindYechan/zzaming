@@ -13,6 +13,7 @@ public class Post {
     private List<Comment> comments;  // 댓글 목록
     private int likes = 0;
     private String category;         // 카테고리 ("공지", "자유", "질문", "마음의 편지")
+    private long sendAtMillis = 0;   // 예약 전송 시각 (마음의 편지). 0이면 지금 바로 보내요
 
     // 기본 생성자
     public Post() {
@@ -110,5 +111,13 @@ public class Post {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public long getSendAtMillis() {
+        return sendAtMillis;
+    }
+
+    public void setSendAtMillis(long sendAtMillis) {
+        this.sendAtMillis = sendAtMillis;
     }
 }

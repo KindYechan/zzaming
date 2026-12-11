@@ -40,6 +40,9 @@ public class AdminEntryActivity extends AppCompatActivity {
             return insets;
         });
 
+        // 종 버튼 → 지난 알림 (행정반 전파사항 기록)
+        binding.topBar.btnNotifications.setOnClickListener(view -> NotificationHistoryDialog.show(this));
+
         // 설정 화면 들어가기
         binding.topBar.btnSettings.setOnClickListener(view -> {
             Intent intent = new Intent(this, SettingActivity.class);

@@ -1,6 +1,8 @@
 package com.example.jjamyechan;
 
+import android.app.DatePickerDialog;
 import android.app.Dialog;
+import android.app.TimePickerDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -28,6 +30,7 @@ import com.example.jjamyechan.data.DataProvider;
 import com.example.jjamyechan.data.QuestRepository;
 import com.example.jjamyechan.quest.Quest;
 import com.example.jjamyechan.quest.QuestBundle;
+import com.example.jjamyechan.quest.QuestProgress;
 import com.example.jjamyechan.quest.QuestRank;
 import com.example.jjamyechan.quest.QuestXp;
 import com.example.jjamyechan.databinding.ActivityAdminRoomBinding;
@@ -40,6 +43,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -56,6 +61,7 @@ public class AdminRoomActivity extends AppCompatActivity {
 
     // 저장소에서 읽어 온 내 행정반 (편집할 때 이 값을 고쳐서 다시 저장해요)
     private AdminRoon currentUnit;
+    private String shownQuestId;   // 행정반 퀘스트 카드에 지금 보여 주는 퀘스트 (체크해도 카드가 바뀌지 않게 기억)
     // 기능 사용 여부 (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
     // 메뉴를 열 때 꺼진 기능을 숨기려고 기억해 둬요. 읽어 오기 전에는 전부 켜짐
     private boolean[] features = {true, true, true, true, true, true};
@@ -469,31 +475,70 @@ public class AdminRoomActivity extends AppCompatActivity {
             binding.xpPerview.progressXp.setProgress((int) Math.min(xpState.currentXp, xpState.nextLevelXp));
         }
 
-        // 아직 완료하지 않은 첫 번째 퀘스트 찾기 (내 계급 퀘스트만. 간부는 전부 — 홈의 퀘스트 카드와 같은 기준)
+        // 카드에 보여 줄 퀘스트 고르기
+        // 1) 방금 체크한 퀘스트가 있으면 그대로 둬요 → 카드가 바뀌지 않아서, 잘못 눌러도 다시 눌러 취소할 수 있어요
+        // 2) 없으면 아직 완료하지 않은 첫 번째 퀘스트 (내 계급 퀘스트만. 간부는 전부 — 홈의 퀘스트 카드와 같은 기준)
         QuestRank myRank = (user != null) ? QuestXp.toQuestRank(user.getRank()) : null;
         Quest next = null;
         for (Quest quest : data.quests) {
-            QuestBundle bundle = QuestXp.findBundle(data, quest);
-            boolean rightRank = (myRank == null) || (bundle != null && bundle.getRank() == myRank);
-            if (rightRank && !QuestXp.isCompleted(data, quest)) {
+            if (quest.getQuestId().equals(shownQuestId)) {
                 next = quest;
                 break;
             }
         }
+        if (next == null) {
+            for (Quest quest : data.quests) {
+                QuestBundle bundle = QuestXp.findBundle(data, quest);
+                boolean rightRank = (myRank == null) || (bundle != null && bundle.getRank() == myRank);
+                if (rightRank && !QuestXp.isCompleted(data, quest)) {
+                    next = quest;
+                    break;
+                }
+            }
+        }
 
+
+        // 카드 줄이나 요약 카드의 "다음 퀘스트"를 누르면 퀘스트 화면으로
+        binding.rowRoomQuest.setOnClickListener(view -> FeatureNavigator.openQuest(this));
+        binding.btnUrgentQuest.setOnClickListener(view -> FeatureNavigator.openQuest(this));
 
         if (next == null) {
             binding.tvUrgentQuest.setText(R.string.room_quest_empty);
             binding.tvRoomQuestName.setText(R.string.room_quest_empty);
             binding.tvRoomQuestDesc.setText("");
             binding.tvRoomQuestReward.setText("");
+            binding.checkRoomQuest.setVisibility(View.GONE);   // 할 퀘스트가 없으면 동그라미도 숨기기
             return;
         }
 
+        boolean completed = QuestXp.isCompleted(data, next);
+        binding.checkRoomQuest.setVisibility(View.VISIBLE);
+        binding.checkRoomQuest.setBackgroundResource(completed ? R.drawable.bg_quest_check_done : R.drawable.bg_quest_check);
+        binding.tvRoomQuestName.setAlpha(completed ? 0.5f : 1f);   // 완료한 퀘스트는 흐리게
         binding.tvUrgentQuest.setText(next.getTitle());
         binding.tvRoomQuestName.setText(next.getTitle());
         binding.tvRoomQuestDesc.setText(next.getDescription());
         binding.tvRoomQuestReward.setText(getString(R.string.quest_xp_reward_format, next.getRewardXp()));
+
+        // 동그라미를 누를 때마다 완료 ↔ 취소 → 그 퀘스트 진행도 1건만 서버에 저장 → 카드 다시 그리기
+        // 다시 그려도 같은 퀘스트가 남아 있고 (shownQuestId), 동그라미 모양과 경험치 줄만 바뀌어요
+        final Quest shown = next;
+        binding.checkRoomQuest.setOnClickListener(view -> {
+            boolean nowCompleted = !QuestXp.isCompleted(data, shown);
+            shownQuestId = shown.getQuestId();
+            QuestXp.setCompleted(data, shown, nowCompleted);
+            DataProvider.quests().saveProgress(
+                    user.getEmail(),
+                    new QuestProgress(shown.getQuestId(), nowCompleted),
+                    null
+            );
+            if (nowCompleted) {
+                Toast.makeText(this, getString(R.string.home_quest_done, shown.getRewardXp()), Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.room_quest_undo, Toast.LENGTH_SHORT).show();
+            }
+            bindRoomQuests(data);
+        });
     }
 
     // ───────────── 게시판: 공지 수 + 글 수 ─────────────
@@ -674,13 +719,23 @@ public class AdminRoomActivity extends AppCompatActivity {
         // 몇 시간 후 예약전송할지 고르는거
         RadioButton[] delays = {dialogBinding.rbDelayNow, dialogBinding.rbDelay1h, dialogBinding.rbDelay3h,
                 dialogBinding.rbDelay6h, dialogBinding.rbDelay1d, dialogBinding.rbDelayCustom};
+        // 위 버튼 순서와 같은 순서로, 몇 시간 뒤에 보낼지 (지금 바로 = 0, 사용자 설정 = 따로 고른 시각)
+        int[] delayHours = {0, 1, 3, 6, 24, 0};
+        // 람다 안에서 값을 바꿔야 해서 길이 1짜리 배열에 담아 둬요
+        int[] selected = {0};                  // 지금 고른 버튼 번호
+        LocalDateTime[] customAt = {null};     // 사용자 설정으로 고른 시각
+        DateTimeFormatter letterTime = DateTimeFormatter.ofPattern(getString(R.string.letter_time_format), Locale.KOREAN);
+
         // for문 돌면서
-        for (RadioButton delay : delays) {
+        for (int i = 0; i < delays.length; i++) {
+            final int index = i;
+            RadioButton delay = delays[i];
             delay.setOnClickListener(view2 -> {
                 for (RadioButton allDelay : delays) {
                     allDelay.setChecked(false);
                 }
                 delay.setChecked(true);
+                selected[0] = index;
 
                 // 사용자 지정시간 뷰 보여줌
                 if (delay.equals(dialogBinding.rbDelayCustom)) {
@@ -692,11 +747,35 @@ public class AdminRoomActivity extends AppCompatActivity {
                 // OO시간 후 예약전송 메세지 세팅
                 if (delay.equals(dialogBinding.rbDelayNow)) {
                     dialogBinding.btnSubmit.setText(getString(R.string.letter_submit));
+                } else if (delay.equals(dialogBinding.rbDelayCustom)) {
+                    if (customAt[0] != null) {
+                        dialogBinding.btnSubmit.setText(getString(R.string.letter_submit_at, customAt[0].format(letterTime)));
+                    } else {
+                        dialogBinding.btnSubmit.setText(getString(R.string.letter_submit));
+                    }
                 } else {
                     dialogBinding.btnSubmit.setText(getString(R.string.letter_submit_later, delay.getText()));
                 }
             });
         }
+
+        // "날짜와 시간을 선택해주세요"를 누르면 날짜 → 시간 순서로 고르기
+        dialogBinding.tvCustomTime.setOnClickListener(view2 -> {
+            LocalDateTime base = (customAt[0] != null) ? customAt[0] : LocalDateTime.now().plusHours(1);
+            new DatePickerDialog(this, (picker, year, month, day) -> {
+                new TimePickerDialog(this, (timePicker, hour, minute) -> {
+                    LocalDateTime picked = LocalDateTime.of(year, month + 1, day, hour, minute);
+                    if (!picked.isAfter(LocalDateTime.now())) {
+                        Toast.makeText(this, R.string.letter_pick_future, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    customAt[0] = picked;
+                    String text = picked.format(letterTime);
+                    dialogBinding.tvCustomTime.setText(text);
+                    dialogBinding.btnSubmit.setText(getString(R.string.letter_submit_at, text));
+                }, base.getHour(), base.getMinute(), true).show();
+            }, base.getYear(), base.getMonthValue() - 1, base.getDayOfMonth()).show();
+        });
 
         // x버튼 누르면
         dialogBinding.btnClose.setOnClickListener(view2 -> {
@@ -725,8 +804,28 @@ public class AdminRoomActivity extends AppCompatActivity {
                 title = title.substring(0, title.indexOf("\n"));
             }
 
+            // 언제 보낼지 정하기 (null = 지금 바로)
+            LocalDateTime sendAt = null;
+            if (delays[selected[0]].equals(dialogBinding.rbDelayCustom)) {
+                if (customAt[0] == null) {
+                    Toast.makeText(this, R.string.letter_pick_first, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (!customAt[0].isAfter(LocalDateTime.now())) {
+                    Toast.makeText(this, R.string.letter_pick_future, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                sendAt = customAt[0];
+            } else if (delayHours[selected[0]] > 0) {
+                sendAt = LocalDateTime.now().plusHours(delayHours[selected[0]]);
+            }
+            long sendAtMillis = (sendAt != null)
+                    ? sendAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    : System.currentTimeMillis();
+
+            // 글 번호에도 보낼 시각을 써요 (쓴 시각이 번호로 드러나지 않게)
             Post newPost = new Post(
-                    "p_" + System.currentTimeMillis(),
+                    "p_" + sendAtMillis,
                     title,
                     letter,
                     "",
@@ -735,17 +834,25 @@ public class AdminRoomActivity extends AppCompatActivity {
                     new java.util.ArrayList<>(),
                     "마음의 편지"
             );
+            newPost.setSendAtMillis(sendAtMillis);
 
+            final String sendAtText = (sendAt != null) ? sendAt.format(letterTime) : null;
+            dialogBinding.btnSubmit.setEnabled(false);   // 연타(중복 전송) 방지
             DataProvider.community().publishPost(newPost, new CommunityRepository.OnCompleteListener() {
                 @Override
                 public void onSuccess() {
-                    Toast.makeText(AdminRoomActivity.this, "익명 마음의 편지가 접수되었습니다.", Toast.LENGTH_SHORT).show();
+                    if (sendAtText == null) {
+                        Toast.makeText(AdminRoomActivity.this, R.string.letter_sent, Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(AdminRoomActivity.this, getString(R.string.letter_scheduled, sendAtText), Toast.LENGTH_LONG).show();
+                    }
                     dialog.dismiss();
                 }
 
                 @Override
                 public void onFailure(Exception e) {
-                    Toast.makeText(AdminRoomActivity.this, "마음의 편지 접수에 실패했습니다.", Toast.LENGTH_SHORT).show();
+                    dialogBinding.btnSubmit.setEnabled(true);
+                    Toast.makeText(AdminRoomActivity.this, R.string.letter_send_failed, Toast.LENGTH_SHORT).show();
                 }
             });
         });
