@@ -104,23 +104,13 @@
                             app:cardBackgroundColor="@color/quest_lime"
                             app:cardCornerRadius="12dp">
 
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
+                            <ImageView
+                                android:id="@+id/quest_rank_mark"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
                                 android:layout_gravity="center"
-                                android:orientation="vertical">
-
-                                <View
-                                    android:layout_width="24dp"
-                                    android:layout_height="5dp"
-                                    android:background="@color/quest_brand" />
-
-                                <View
-                                    android:layout_width="24dp"
-                                    android:layout_height="5dp"
-                                    android:layout_marginTop="4dp"
-                                    android:background="@color/quest_brand" />
-                            </LinearLayout>
+                                android:contentDescription="@null"
+                                android:src="@drawable/quest_rank_mark_first_class" />
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 

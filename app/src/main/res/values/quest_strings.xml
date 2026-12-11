@@ -8,10 +8,10 @@
     <string name="quest_detail_reward_label">완료 보상</string>
     <string name="quest_detail_reward_xp_format">+%1$d XP</string>
     <string name="quest_journey">MY SERVICE JOURNEY</string>
-    <string name="quest_current_rank_private">이병</string>
-    <string name="quest_current_rank_first_class">일병 · 한 걸음 더</string>
-    <string name="quest_current_rank_corporal">상병</string>
-    <string name="quest_current_rank_sergeant">병장</string>
+    <string name="quest_current_rank_private">이병 %1$s</string>
+    <string name="quest_current_rank_first_class">일병 %1$s</string>
+    <string name="quest_current_rank_corporal">상병 %1$s</string>
+    <string name="quest_current_rank_sergeant">병장 %1$s</string>
     <string name="quest_xp_current_level_format">Lv. %1$d</string>
     <string name="quest_sample_level">Lv. 4</string>
     <string name="quest_xp_current_xp_format">%1$d / %2$d XP &gt;</string>

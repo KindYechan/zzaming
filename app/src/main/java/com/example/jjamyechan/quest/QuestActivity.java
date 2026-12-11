@@ -260,17 +260,23 @@ public class QuestActivity extends AppCompatActivity {
         User currentUser = UserManager.getCurrentUser();
         if (currentUser == null) return;
 
-        QuestRank userRank = QuestXp.toQuestRank(currentUser.getRank());
+        boolean isOfficer = "officer".equals(currentUser.getMemberType());
+        QuestRank userRank = isOfficer ? null : QuestXp.toQuestRank(currentUser.getRank());
         if (userRank == QuestRank.PRIVATE) {
-            binding.questCurrentRank.setText(R.string.quest_current_rank_private);
+            binding.questCurrentRank.setText(getString(R.string.quest_current_rank_private, currentUser.getName()));
+            binding.questRankMark.setImageResource(R.drawable.quest_rank_mark_private);
         } else if (userRank == QuestRank.FIRST_CLASS) {
-            binding.questCurrentRank.setText(R.string.quest_current_rank_first_class);
+            binding.questCurrentRank.setText(getString(R.string.quest_current_rank_first_class, currentUser.getName()));
+            binding.questRankMark.setImageResource(R.drawable.quest_rank_mark_first_class);
         } else if (userRank == QuestRank.CORPORAL) {
-            binding.questCurrentRank.setText(R.string.quest_current_rank_corporal);
+            binding.questCurrentRank.setText(getString(R.string.quest_current_rank_corporal, currentUser.getName()));
+            binding.questRankMark.setImageResource(R.drawable.quest_rank_mark_corporal);
         } else if (userRank == QuestRank.SERGEANT) {
-            binding.questCurrentRank.setText(R.string.quest_current_rank_sergeant);
+            binding.questCurrentRank.setText(getString(R.string.quest_current_rank_sergeant, currentUser.getName()));
+            binding.questRankMark.setImageResource(R.drawable.quest_rank_mark_sergeant);
         } else {
-            binding.questCurrentRank.setText(User.rankToKorean(currentUser.getRank()));
+            binding.questCurrentRank.setText(User.rankToKorean(currentUser.getRank()) + " " + currentUser.getName());
+            binding.questRankMark.setImageResource(R.drawable.quest_rank_mark_officer);
         }
     }
 
