@@ -149,6 +149,7 @@
     <string name="room_promotion_sub_officer">부대 진급 기준 보기</string>
     <string name="room_quest_empty">진행 중인 퀘스트가 없어요</string>
     <string name="room_quest_undo">퀘스트 완료를 취소했어요</string>
+    <string name="room_schedule_empty_day">이 날은 일정이 없어요</string>
 
 
     <!-- 부대 코드로 가입하기 -->

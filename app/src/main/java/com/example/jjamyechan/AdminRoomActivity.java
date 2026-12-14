@@ -62,6 +62,7 @@ public class AdminRoomActivity extends AppCompatActivity {
     // 저장소에서 읽어 온 내 행정반 (편집할 때 이 값을 고쳐서 다시 저장해요)
     private AdminRoon currentUnit;
     private String shownQuestId;   // 행정반 퀘스트 카드에 지금 보여 주는 퀘스트 (체크해도 카드가 바뀌지 않게 기억)
+    private LocalDate selectedMiniDay;   // 캘린더 카드에서 고른 날 (처음에는 오늘)
     // 기능 사용 여부 (캘린더, 퀘스트, 진급계산, 게시판, 전파사항, 마편)
     // 메뉴를 열 때 꺼진 기능을 숨기려고 기억해 둬요. 읽어 오기 전에는 전부 켜짐
     private boolean[] features = {true, true, true, true, true, true};
@@ -362,31 +363,45 @@ public class AdminRoomActivity extends AppCompatActivity {
         LocalDate today = LocalDate.now();
         LocalDate monday = today.minusDays(today.getDayOfWeek().getValue() - 1);   // 월=1 … 일=7
 
+        // 고른 날이 없거나 지난주 날짜면 오늘로 (주말이면 오늘 칸이 없어서 아무 칸도 칠해지지 않아요)
+        if (selectedMiniDay == null || selectedMiniDay.isBefore(monday) || selectedMiniDay.isAfter(monday.plusDays(6))) {
+            selectedMiniDay = today;
+        }
+
         for (int i = 0; i < 5; i++) {
             LocalDate day = monday.plusDays(i);
             dates[i].setText(String.valueOf(day.getDayOfMonth()));
 
-            if (day.equals(today)) {
+            if (day.equals(selectedMiniDay)) {
+                // 고른 날: 진한 칸
                 cells[i].setBackgroundResource(R.drawable.bg_mini_week_active);
                 labels[i].setTextColor(ContextCompat.getColor(this, R.color.mini_week_sub));
                 dates[i].setTextColor(ContextCompat.getColor(this, R.color.on_dark));
             } else {
                 cells[i].setBackground(null);
                 labels[i].setTextColor(ContextCompat.getColor(this, R.color.text_muted));
-                dates[i].setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+                // 다른 날을 골랐을 때도 오늘이 어디인지 보이게 오늘 숫자만 초록색
+                dates[i].setTextColor(ContextCompat.getColor(this, day.equals(today) ? R.color.forest_500 : R.color.text_primary));
             }
-        }
-        // 주말에는 오늘 칸이 없어서 아무 칸도 진하게 칠해지지 않아요
 
-        showTodaySchedules(today.toString());
+            // 요일 칸을 누르면 그날 일정으로 바꿔 보여 주기
+            cells[i].setOnClickListener(view -> {
+                selectedMiniDay = day;
+                showMiniWeek();
+            });
+        }
+
+        showTodaySchedules(selectedMiniDay.toString());
     }
 
-    // 캘린더 카드 아래 두 칸: 오늘 일정을 두 개까지 보여 줘요 (홈의 showTodaySchedule 과 같은 방식)
+    // 캘린더 카드 아래 두 칸: 고른 날의 일정을 두 개까지 보여 줘요 (홈의 showTodaySchedule 과 같은 방식)
     private void showTodaySchedules(String today) {
         DataProvider.community().fetchServerSchedules(new CommunityRepository.OnScheduleLoadListener() {
             @Override
             public void onSuccess(List<ScheduleItem> scheduleList) {
                 if (isFinishing() || isDestroyed()) return;
+                // 서버 응답을 기다리는 사이 다른 요일을 눌렀으면 이 결과는 버리기 (늦게 온 응답이 덮어쓰지 않게)
+                if (selectedMiniDay != null && !today.equals(selectedMiniDay.toString())) return;
                 List<ScheduleItem> todayList = new ArrayList<>();
                 for (ScheduleItem item : scheduleList) {
                     if (today.equals(item.getDate())) {
@@ -420,7 +435,8 @@ public class AdminRoomActivity extends AppCompatActivity {
         if (todayList.isEmpty()) {
             items[0].setVisibility(View.VISIBLE);
             times[0].setVisibility(View.GONE);
-            titles[0].setText(R.string.home_schedule_empty_title);
+            boolean isToday = selectedMiniDay == null || selectedMiniDay.equals(LocalDate.now());
+            titles[0].setText(isToday ? R.string.home_schedule_empty_title : R.string.room_schedule_empty_day);
             places[0].setText(R.string.home_schedule_empty_desc);
             items[1].setVisibility(View.GONE);
             return;

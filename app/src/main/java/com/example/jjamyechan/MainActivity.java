@@ -45,6 +45,8 @@ import com.example.jjamyechan.community.WeeklyScheduleWidgetController;
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private WeeklyScheduleWidgetController weeklyScheduleWidgetController;
+    // 홈 퀘스트 카드에 지금 보여 주는 퀘스트들 (체크해도 목록에서 바로 사라지지 않게 기억)
+    private final List<String> shownQuestIds = new ArrayList<>();
 
     //-------------------- 알림 권한 런처------------------------
     private final ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), new ActivityResultCallback<Boolean>() {
@@ -255,6 +257,8 @@ public class MainActivity extends AppCompatActivity {
 
     // 경험치 줄 + 아직 안 한 퀘스트 2개 보여 주기
     private void showQuestCard() {
+        // 다른 화면에 갔다 오면 완료한 퀘스트는 빠지고 다음 퀘스트로 채워지게 기억을 비워요
+        shownQuestIds.clear();
         // 퀘스트와 마찬가지로 행정반이 존재할때만
         boolean hasUnit = FeatureNavigator.hasUnit();
         binding.noUnitQuest.getRoot().setVisibility(hasUnit ? View.GONE : View.VISIBLE);
@@ -299,7 +303,17 @@ public class MainActivity extends AppCompatActivity {
         // 2. 아직 안 한 퀘스트 고르기 (내 계급 퀘스트만. 간부는 전부)
         QuestRank myRank = QuestXp.toQuestRank(user.getRank());
         List<Quest> todo = new ArrayList<>();
+        // 방금 체크한 퀘스트는 완료돼도 그 자리에 그대로 둬요 → 잘못 눌러도 다시 눌러 취소할 수 있어요
+        for (String id : shownQuestIds) {
+            for (Quest quest : data.quests) {
+                if (quest.getQuestId().equals(id) && todo.size() < 2) {
+                    todo.add(quest);
+                }
+            }
+        }
         for (Quest quest : data.quests) {
+            if (todo.size() >= 2) break;
+            if (todo.contains(quest)) continue;
             QuestBundle bundle = QuestXp.findBundle(data, quest);
             boolean rightRank = (myRank == null) || (bundle != null && bundle.getRank() == myRank);
             if (rightRank && !QuestXp.isCompleted(data, quest)) {
@@ -331,15 +345,28 @@ public class MainActivity extends AppCompatActivity {
             dues[i].setText(bundle != null ? bundle.getName() : "");   // 마감일 자리에 묶음 이름
             xps[i].setText(getString(R.string.quest_xp_reward_format, quest.getRewardXp()));
 
-            // 동그라미를 누르면 완료 → 해당 퀘스트 진행도 1건만 즉시 서버 저장 → 카드 다시 그리기
+            // 완료한 퀘스트는 채운 동그라미 + 흐린 제목
+            boolean completed = QuestXp.isCompleted(data, quest);
+            checks[i].setBackgroundResource(completed ? R.drawable.bg_quest_check_done : R.drawable.bg_quest_check);
+            titles[i].setAlpha(completed ? 0.5f : 1f);
+
+            // 동그라미를 누를 때마다 완료 ↔ 취소 → 그 퀘스트 진행도 1건만 서버 저장 → 카드 다시 그리기
+            // 지금 보이는 퀘스트들을 기억해 두어서, 다시 그려도 목록에서 사라지지 않아요
             checks[i].setOnClickListener(view -> {
-                QuestXp.setCompleted(data, quest, true);
+                boolean nowCompleted = !QuestXp.isCompleted(data, quest);
+                shownQuestIds.clear();
+                for (Quest q : todo) shownQuestIds.add(q.getQuestId());
+                QuestXp.setCompleted(data, quest, nowCompleted);
                 DataProvider.quests().saveProgress(
                         user.getEmail(),
-                        new QuestProgress(quest.getQuestId(), true),
+                        new QuestProgress(quest.getQuestId(), nowCompleted),
                         null
                 );
-                Toast.makeText(this, getString(R.string.home_quest_done, quest.getRewardXp()), Toast.LENGTH_SHORT).show();
+                if (nowCompleted) {
+                    Toast.makeText(this, getString(R.string.home_quest_done, quest.getRewardXp()), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, R.string.room_quest_undo, Toast.LENGTH_SHORT).show();
+                }
                 bindQuestCard(data, user);
             });
             rows[i].setOnClickListener(view -> FeatureNavigator.openQuest(this));
@@ -352,6 +379,7 @@ public class MainActivity extends AppCompatActivity {
             binding.tvQuest1Due.setVisibility(View.GONE);
             binding.tvQuest1Xp.setVisibility(View.GONE);
             binding.tvQuest1Title.setText(R.string.home_quest_empty);
+            binding.tvQuest1Title.setAlpha(1f);
             binding.rowQuest1.setOnClickListener(view -> FeatureNavigator.openQuest(this));
         }
     }
